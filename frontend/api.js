@@ -1,5 +1,6 @@
 
-const BASE_URL = "http://localhost:5000";
+// Set at build time; the default resolves alongside the deployed index.html.
+const BASE_URL = (import.meta.env.VITE_API_BASE_URL || "./api").replace(/\/+$/, "");
 
 /*
  * Sends an HTTP request to the backend.
@@ -10,18 +11,27 @@ const BASE_URL = "http://localhost:5000";
  */
 async function request(endpoint, options = {}) {
     const response = await fetch(`${BASE_URL}${endpoint}`, {
+        ...options,
         headers: {
             "Content-Type": "application/json",
             ...options.headers
-        },
-        ...options
+        }
     });
 
     if (!response.ok) {
-        throw new Error(`API error: ${response.status}`);
+        const body = await response.json().catch(() => null);
+        const message = body?.message || body?.error;
+        throw new Error(typeof message === "string" ? message : `API error: ${response.status}`);
     }
 
-    return response.json();
+    try {
+        return await response.json();
+    } catch (error) {
+        if (error instanceof SyntaxError) {
+            throw new Error("The postings service did not return JSON. Check that the backend is running and the API URL is configured correctly.");
+        }
+        throw error;
+    }
 }
 
 // -----------------------------------------------------------------------------

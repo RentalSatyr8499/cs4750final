@@ -1,0 +1,52 @@
+/* Inspired by virginia.edu: Franklin/Caslon typography, navy fields and orange rules.
+   Open-source Libre families load in index.html; system fallbacks work offline. */
+:root {
+    --uva-blue: #232d4b;
+    --uva-orange: #e57200;
+    --text: #343b49;
+    --muted: #566176;
+    --sans: "Libre Franklin", "Franklin Gothic Medium", Arial, sans-serif;
+    --serif: "Libre Caslon Text", "Adobe Caslon Pro", Georgia, serif;
+    --gutter: max(24px, calc((100vw - 1120px) / 2));
+    font-family: var(--sans);
+    color: var(--text);
+    background: #fff;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+.skip-link { position: absolute; top: 8px; left: 16px; z-index: 10; padding: 12px 20px; color: white; background: var(--uva-blue); transform: translateY(-180%); }
+.skip-link:focus { transform: translateY(0); }
+.utility-bar { display: flex; justify-content: space-between; gap: 16px; padding: 10px var(--gutter); background: #f1f1ef; color: var(--uva-blue); font-size: .7rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; }
+.masthead { display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 34px 24px 26px; background: var(--uva-blue); color: #fff; text-align: center; }
+.brand { max-width: 900px; font-family: var(--serif); font-size: clamp(1.05rem, 2vw, 1.5rem); line-height: 1.5; }
+.masthead-label { font-size: .72rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
+.masthead-label::after { content: ""; display: block; width: 36px; height: 3px; background: var(--uva-orange); margin: 22px auto 0; }
+.hero { padding: 44px var(--gutter) 64px; background: var(--uva-blue); color: #fff; text-align: center; }
+.eyebrow { margin: 0 0 22px; color: #d9dce5; font-size: .72rem; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; }
+h1 { margin: 0; font-size: clamp(2.75rem, 6.5vw, 5.25rem); line-height: 1.12; font-weight: 800; letter-spacing: -.04em; }
+h1 em { display: block; margin-top: 10px; font-family: var(--serif); font-weight: 400; letter-spacing: -.035em; }
+.intro { max-width: 610px; margin: 30px auto 0; font-size: 1rem; color: #e0e3ea; }
+.feed { max-width: 1168px; min-height: 320px; margin: 0 auto; padding: 52px 24px 64px; }
+h2 { color: var(--uva-blue); font-size: clamp(1.6rem, 3vw, 2.25rem); font-weight: 800; line-height: 1.25; margin: 0; letter-spacing: -.035em; }
+h2::before { content: ""; display: block; width: 52px; height: 4px; background: var(--uva-orange); margin-bottom: 20px; }
+#postings-status { max-width: 760px; color: var(--muted); font-size: .95rem; margin: 20px 0; overflow-wrap: anywhere; }
+ul { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; margin: 28px 0 0; }
+li { border: 1px solid #dadce3; border-top: 4px solid var(--uva-orange); padding: 28px; overflow-wrap: anywhere; }
+li h3 { color: var(--uva-blue); font-family: var(--serif); font-size: 1.35rem; font-weight: 400; line-height: 1.5; margin: 0; }
+li p { color: var(--muted); font-size: .95rem; margin: 16px 0 0; white-space: pre-line; }
+button { border: 2px solid var(--uva-blue); border-radius: 0; background: #fff; color: var(--uva-blue); font: 700 .8rem var(--sans); letter-spacing: .08em; text-transform: uppercase; padding: 14px 26px; cursor: pointer; }
+button:hover { background: var(--uva-blue); color: white; }
+:focus-visible { outline: 3px solid var(--uva-orange); outline-offset: 5px; }
+footer { display: flex; justify-content: space-between; align-items: center; gap: 24px; padding: 40px var(--gutter); background: var(--uva-blue); color: #d9dce5; border-top: 5px solid var(--uva-orange); font-size: .75rem; }
+.footer-title { font-family: var(--serif); color: #fff; font-size: 1.15rem; }
+@media (max-width: 640px) {
+    .utility-bar { flex-direction: column; gap: 2px; text-align: center; }
+    .masthead { padding: 24px; }
+    .hero { padding-top: 28px; padding-bottom: 44px; }
+    .feed { padding-top: 36px; }
+    ul { grid-template-columns: 1fr; gap: 24px; }
+    li { padding: 24px; }
+    footer { flex-direction: column; align-items: flex-start; gap: 12px; }
+}

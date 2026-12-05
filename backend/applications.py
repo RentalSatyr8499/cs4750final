@@ -83,6 +83,7 @@ def get_applications(user_id: int):
         SELECT
             a.user_id,
             a.post_id,
+            a.post_id AS posting_id,
             a.application_timestamp,
             a.status,
             p.post_title,

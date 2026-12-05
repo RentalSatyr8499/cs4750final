@@ -10,7 +10,6 @@
 **/*.pyc
 **/.venv
 .venv
-frontend
 visual
 tests
 deploy

@@ -26,7 +26,7 @@ gcloud run deploy "$SERVICE" \
     --source=. \
     --service-account="$RUNTIME_SERVICE_ACCOUNT" \
     --add-cloudsql-instances="$CLOUD_SQL_INSTANCE" \
-    --update-env-vars="DB_UNIX_SOCKET=/cloudsql/$CLOUD_SQL_INSTANCE,DB_NAME=$DB_NAME" \
+    --update-env-vars="CLOUD_SQL_CONNECTION_NAME=$CLOUD_SQL_INSTANCE,DB_NAME=$DB_NAME" \
     --update-secrets="DB_USER=$DB_USER_SECRET:latest,DB_PASSWORD=$DB_PASSWORD_SECRET:latest" \
     --max-instances=2 \
     --no-allow-unauthenticated \

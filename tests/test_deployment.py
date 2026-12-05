@@ -32,15 +32,15 @@ class ApiRoutingTests(unittest.TestCase):
 
 
 class DatabaseConnectionTests(unittest.TestCase):
-    def connect_with_socket(self, socket):
+    def connect_with_instance(self, instance):
         with patch.multiple(database, DB_USER='test-user', DB_PASSWORD='test-password', DB_NAME='test-db'), \
-             patch.object(database, 'DB_UNIX_SOCKET', socket, create=True), \
+             patch.object(database, 'CLOUD_SQL_CONNECTION_NAME', instance, create=True), \
              patch('backend.database.mysql.connector.connect', return_value=sentinel.connection) as connect:
             self.assertIs(database.connect_db(), sentinel.connection)
             return connect.call_args.kwargs
 
     def test_cloud_run_uses_the_attached_cloud_sql_socket(self):
-        options = self.connect_with_socket('/cloudsql/project:region:instance')
+        options = self.connect_with_instance('project:region:instance')
         self.assertEqual(options['unix_socket'], '/cloudsql/project:region:instance')
         self.assertNotIn('host', options)
         self.assertNotIn('port', options)
@@ -48,7 +48,7 @@ class DatabaseConnectionTests(unittest.TestCase):
         self.assertEqual(options['connection_timeout'], 5)
 
     def test_local_development_keeps_using_the_tcp_proxy(self):
-        options = self.connect_with_socket('')
+        options = self.connect_with_instance('')
         self.assertEqual(options['host'], database.DB_HOST)
         self.assertEqual(options['port'], database.DB_PORT)
         self.assertNotIn('unix_socket', options)

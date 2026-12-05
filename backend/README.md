@@ -3,16 +3,28 @@
 FastAPI service for users, student profiles, research labs, postings, and
 applications. The ASGI entry point is `backend.main:app`. Database settings
 are loaded from environment variables (or `.env`): `DB_HOST`, `DB_PORT`,
-`DB_NAME`, `DB_USER`, and `DB_PASSWORD`.
+`DB_NAME`, `DB_USER`, and `DB_PASSWORD`. On Cloud Run, set
+`CLOUD_SQL_CONNECTION_NAME` to the attached `project:region:instance`; the
+connector then uses `/cloudsql/<connection-name>`. Leave it unset for the
+existing local TCP proxy.
 
 ## Files and methods
 
 ### `main.py`
 
-Creates the FastAPI app and registers the domain routers.
+Creates the FastAPI app and registers the domain routers at both their original
+paths and `/api`-prefixed paths for same-origin frontend requests.
 
-- `home()` — `GET /`; backend status message.
+- `home()` — `GET /`; serves the built React frontend, or returns a setup error
+  when `frontend/dist/index.html` is missing.
 - `health()` — `GET /health`; health-check status.
+- `/` serves the built `index.html`; the frontend uses hash navigation.
+  Existing static files are served directly. Unknown files and API paths
+  return 404; API errors never fall back to HTML.
+
+Build the frontend with `npm ci` and `npm run build` from `frontend/`. The
+deployment script performs this build before starting FastAPI, which serves
+both the frontend and API from port 8000.
 
 ### `database.py`
 

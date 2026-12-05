@@ -36,6 +36,16 @@ def request(method, path, body=None):
         return error.code, content
 
 
+def request_root():
+    req = urllib.request.Request(f"{BASE_URL}/")
+
+    try:
+        with urllib.request.urlopen(req, timeout=5) as response:
+            return response.status, response.headers.get_content_type(), response.read()
+    except urllib.error.HTTPError as error:
+        return error.code, error.headers.get_content_type(), error.read()
+
+
 def test(name, condition):
     global passed, failed
 
@@ -68,11 +78,11 @@ def main():
     # Health
     # -------------------------------------------------------------------------
 
-    status, data = request("GET", "/")
-    test("GET / returns 200", status == 200)
-    test("GET / returns correct message",
-         isinstance(data, dict) and
-         data.get("message") == "Backend is running!")
+    status, content_type, content = request_root()
+    test("GET / serves frontend or reports missing build",
+         (status == 200 and content_type == "text/html" and
+          b"<!doctype html" in content.lower()) or
+         (status == 503 and b"Frontend build not found" in content))
 
     status, data = request("GET", "/health")
     test("GET /health returns 200", status == 200)
@@ -324,6 +334,9 @@ def main():
 
     status, data = request("GET", "/invalid")
     test("Unknown endpoint returns 404", status == 404)
+
+    status, data = request("GET", "/api/nonexistent")
+    test("Unknown API endpoint returns 404", status == 404)
 
     # -------------------------------------------------------------------------
     # Summary

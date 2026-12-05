@@ -35,7 +35,7 @@ class CloudDeploymentTests(unittest.TestCase):
         self.assertIn('--no-allow-unauthenticated', args)
         self.assertNotIn('--allow-unauthenticated', args)
         self.assertIn('--add-cloudsql-instances=test-project:us-east4:test-db', args)
-        self.assertIn('--update-env-vars=DB_UNIX_SOCKET=/cloudsql/test-project:us-east4:test-db,DB_NAME=test-database', args)
+        self.assertIn('--update-env-vars=CLOUD_SQL_CONNECTION_NAME=test-project:us-east4:test-db,DB_NAME=test-database', args)
         self.assertIn('--update-secrets=DB_USER=db-user:latest,DB_PASSWORD=db-password:latest', args)
         config = json.loads((ROOT / 'firebase.json').read_text())
         target = config['hosting']['rewrites'][0]['run']

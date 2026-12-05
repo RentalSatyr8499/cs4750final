@@ -1,6 +1,12 @@
-Cloud deployment: Firebase Hosting + Cloud Run + Cloud SQL
-=========================================================
+Cloud deployment: unified React/FastAPI + Firebase Hosting + Cloud SQL
+===================================================================
 Run commands from the repository root in an authenticated Cloud Shell.
+
+The root Dockerfile combines the api branch's React build and FastAPI
+server. A single Cloud Run service can serve the frontend and API. Firebase
+Hosting is retained as an additional frontend entry point; its original
+static output and SPA fallback remain, with an /api rewrite before them.
+Nothing in this setup removes or automatically redeploys the existing site.
 This configuration has not been deployed to a live cloud project yet.
 
 Destinations
@@ -20,8 +26,9 @@ Synchronize with live main, integrate the deployment changes, then run:
   npm run build --prefix frontend
   python3 -m venv .venv
   .venv/bin/python -m pip install -r backend/requirements-dev.txt
-  PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m unittest discover -s tests -p 'test_deployment.py' -v
-  PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m unittest discover -s tests -p 'test_cloud_deploy.py' -v
+  PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m unittest discover -s tests -p 'test_*deploy*.py' -v
+  docker build -t cs4750-unified:check .
+  docker run --rm --name cs4750-unified-check -p 127.0.0.1:8087:8080 cs4750-unified:check
 
 These tests mock the database and cloud CLI. tests/test_api.py is a separate
 live integration script that writes records: run it only against a database
@@ -75,6 +82,9 @@ In another Cloud Shell terminal, check:
   curl --fail http://127.0.0.1:8080/api/labs
 
 Health proves the app starts; postings/labs also check the database path.
+The script sets CLOUD_SQL_CONNECTION_NAME to the attached instance, using
+the api branch's database connection setting. No standalone TCP proxy is
+required inside the Cloud Run container.
 Do not paste result records or credentials into public logs/chat.
 
 The Docker entrypoint listens on 0.0.0.0:$PORT. Docker/GCloud ignore files
@@ -98,7 +108,7 @@ work around this by exposing the current write/profile routes publicly.
 6. Deploy the frontend after the API is ready for public use
 -----------------------------------------------------------
 Build with the same-origin API path, ignoring any local URL override:
-  VITE_API_BASE_URL=/api npm run build --prefix frontend
+  npm run build --prefix frontend
   firebase hosting:channel:deploy integration --project="$PROJECT_ID"
 
 Verify the preview, then publish:

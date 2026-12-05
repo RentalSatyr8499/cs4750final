@@ -1,6 +1,5 @@
 
-// Set at build time; the default resolves alongside the deployed index.html.
-const BASE_URL = (import.meta.env.VITE_API_BASE_URL || "./api").replace(/\/+$/, "");
+const BASE_URL = "/api";
 
 /*
  * Sends an HTTP request to the backend.

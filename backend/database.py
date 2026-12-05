@@ -1,3 +1,4 @@
+
 import os
 
 import mysql.connector
@@ -12,6 +13,7 @@ DB_PORT = int(os.getenv("DB_PORT", "9470"))
 DB_NAME = os.getenv("DB_NAME", "research_board")
 DB_USER = os.getenv("DB_USER")
 DB_PASSWORD = os.getenv("DB_PASSWORD")
+CLOUD_SQL_CONNECTION_NAME = os.getenv("CLOUD_SQL_CONNECTION_NAME")
 
 
 def connect_db():
@@ -22,14 +24,23 @@ def connect_db():
         )
 
     try:
-        return mysql.connector.connect(
-            host=DB_HOST,
-            port=DB_PORT,
-            database=DB_NAME,
-            user=DB_USER,
-            password=DB_PASSWORD,
-            connection_timeout=5
-        )
+        connection_args = {
+            "database": DB_NAME,
+            "user": DB_USER,
+            "password": DB_PASSWORD,
+            "connection_timeout": 5
+        }
+
+        if CLOUD_SQL_CONNECTION_NAME:
+            connection_args["unix_socket"] = (
+                f"/cloudsql/{CLOUD_SQL_CONNECTION_NAME}"
+            )
+        else:
+            connection_args["host"] = DB_HOST
+            connection_args["port"] = DB_PORT
+
+        return mysql.connector.connect(**connection_args)
+
     except Error:
         raise HTTPException(
             status_code=503,

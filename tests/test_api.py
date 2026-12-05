@@ -127,7 +127,7 @@ def main():
             "major": "Computer Science",
             "gpa": 3.7,
             "skills": ["Python", "C++"],
-            "availability": "10 hours/week"
+            "availability": 10
         }
 
         status, updated = request(

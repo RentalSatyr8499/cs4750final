@@ -1,13 +1,19 @@
 #!/usr/bin/env bash
-# Deploys the full backend (backend/main.py, including /login) as its own
-# Cloud Run service. The older research-board-browse service is left untouched.
+# Deploys a private revision of the full backend for account testing.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 project=cs4750-final
 region=us-east4
-service=research-board-api
+service=research-board-signup-test
 instance="$project:$region:cs4750-instance"
+
+: "${RUNTIME_SERVICE_ACCOUNT:?Set the runtime service account for the signup API}"
+: "${DB_USER_SECRET:?Set the signup database username secret}"
+: "${DB_PASSWORD_SECRET:?Set the signup database password secret}"
+
+gcloud secrets versions access 1 --project="$project" --secret="$DB_USER_SECRET" |
+    python3 -c 'import sys; user = sys.stdin.read().strip().casefold(); sys.exit(0 if user and user not in {"root", "research_browse"} else "Use a restricted signup database account with INSERT on Users and Student.")'
 
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
@@ -31,10 +37,9 @@ EOF
 gcloud run deploy "$service" --source="$work/source" --project="$project" \
     --region="$region" --execution-environment=gen2 --add-cloudsql-instances="$instance" \
     --env-vars-file="$work/runtime.yaml" \
-    --update-secrets=DB_USER=research-browse-db-user:1,DB_PASSWORD=research-browse-db-password:1 \
-    --allow-unauthenticated
+    --service-account="$RUNTIME_SERVICE_ACCOUNT" \
+    --update-secrets="DB_USER=$DB_USER_SECRET:1,DB_PASSWORD=$DB_PASSWORD_SECRET:1" \
+    --no-allow-unauthenticated
 
 url=$(gcloud run services describe "$service" --project="$project" --region="$region" --format='value(status.url)')
-curl --fail --silent --show-error "$url/postings" | python3 -c 'import json, sys; rows = json.load(sys.stdin); assert isinstance(rows, list); print(f"Verified {len(rows)} postings")'
-echo "Backend URL: $url"
-echo "Next, from the repo root: VITE_API_BASE_URL=$url firebase deploy --only hosting"
+echo "Private signup test API: $url"

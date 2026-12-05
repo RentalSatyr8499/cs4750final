@@ -1,5 +1,6 @@
 import hashlib
 import hmac
+import logging
 import secrets
 import uuid
 
@@ -9,6 +10,7 @@ from mysql.connector import Error
 from .database import connect_db, execute, fetch_all, fetch_one
 
 router = APIRouter()
+logger = logging.getLogger(__name__)
 
 PASSWORD_ITERATIONS = 600000
 
@@ -208,6 +210,7 @@ def create_user(data: dict = Body(...)):
         if error.errno == 1062:
             raise HTTPException(status_code=409, detail="Email or computing ID already exists.")
 
+        logger.warning("Signup rolled back (MySQL error %s, SQLSTATE %s)", error.errno, error.sqlstate)
         raise HTTPException(status_code=500, detail="Could not create user.")
 
     finally:

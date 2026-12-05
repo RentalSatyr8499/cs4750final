@@ -1,5 +1,13 @@
 # Backend
 
+For a private Cloud Run signup test, run `bash deploy/backend-cloud-run.sh`
+with `RUNTIME_SERVICE_ACCOUNT`, `DB_USER_SECRET`, and `DB_PASSWORD_SECRET` set.
+Grant the runtime access to those two secrets. Use a restricted MySQL account
+with `INSERT` on `Users(password, role, user_email, computing_id, user_name)`
+and `Student(user_id)`, and `SELECT` on the `Users` columns read by `/login`.
+Keep those grants off the public browse account. A failed signup logs the
+MySQL error code and SQLSTATE without logging account data.
+
 FastAPI service for users, student profiles, research labs, postings, and
 applications. The ASGI entry point is `backend.main:app`. Database settings
 are loaded from environment variables (or `.env`): `DB_HOST`, `DB_PORT`,

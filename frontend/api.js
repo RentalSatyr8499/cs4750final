@@ -1,17 +1,8 @@
 import { getSession } from "./src/session.js";
 
-// Set at build time; the default resolves alongside the deployed index.html.
-const BASE_URL = (import.meta.env.VITE_API_BASE_URL || "./api").replace(/\/+$/, "");
+const BASE_URL = (import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000").replace(/\/+$/, "");
 
-/*
- * Sends an HTTP request to the backend.
- * @param {string} endpoint - API route (e.g. "/labs")
- * @param {object} options - Fetch options (method, body, headers, etc.)
- * @returns {Promise<object>} Parsed JSON response
- * @throws {Error} If the server returns a non-2xx status
- */
 async function request(endpoint, options = {}) {
-    // If the backend issued a token at login, send it with every request.
     const token = getSession()?.token;
     const response = await fetch(`${BASE_URL}${endpoint}`, {
         ...options,
@@ -32,30 +23,16 @@ async function request(endpoint, options = {}) {
         return await response.json();
     } catch (error) {
         if (error instanceof SyntaxError) {
-            throw new Error("The postings service did not return JSON. Check that the backend is running and the API URL is configured correctly.");
+            throw new Error("The server did not return valid JSON. Check that the backend is running and the API URL is configured correctly.");
         }
         throw error;
     }
 }
 
-// -----------------------------------------------------------------------------
-// Users
-// -----------------------------------------------------------------------------
-
-/*
- * Retrieves a user's account information.
- * @param {number} userId - User ID
- * @returns {Promise<object>} User account
- */
 export async function getUser(userId) {
     return request(`/users/${userId}`);
 }
 
-/*
- * Creates a new user account.
- * @param {object} userData - Account information (email, password, role, etc.)
- * @returns {Promise<object>} Created user
- */
 export async function createUser(userData) {
     return request("/users", {
         method: "POST",
@@ -63,13 +40,6 @@ export async function createUser(userData) {
     });
 }
 
-/*
- * Signs in with email and password.
- * Expected backend contract: POST /login { email, password }
- *   -> 200 with the user, either directly or as { user, token }
- *   -> 401 { detail } on bad credentials
- * @returns {Promise<{user: object, token?: string}>} Session to store
- */
 export async function login(email, password) {
     const data = await request("/login", {
         method: "POST",
@@ -78,25 +48,10 @@ export async function login(email, password) {
     return data?.user ? { user: data.user, token: data.token } : { user: data };
 }
 
-// -----------------------------------------------------------------------------
-// Student Profiles
-// -----------------------------------------------------------------------------
-
-/*
- * Retrieves a student's profile.
- * @param {number} userId - Student's user ID
- * @returns {Promise<object>} Student profile (year, major, GPA, skills, availability)
- */
 export async function getStudentProfile(userId) {
     return request(`/students/${userId}`);
 }
 
-/*
- * Updates a student's profile.
- * @param {number} userId - Student's user ID
- * @param {object} profileData - Fields to update
- * @returns {Promise<object>} Updated student profile
- */
 export async function updateStudentProfile(userId, profileData) {
     return request(`/students/${userId}`, {
         method: "PUT",
@@ -104,62 +59,24 @@ export async function updateStudentProfile(userId, profileData) {
     });
 }
 
-// -----------------------------------------------------------------------------
-// Research Labs
-// -----------------------------------------------------------------------------
-
-/*
- * Retrieves research labs, optionally filtered.
- * @param {object} filters - Optional filters (department, topic, PI, etc.)
- * @returns {Promise<Array<object>>} Matching research labs
- */
 export async function getLabs(filters = {}) {
     const params = new URLSearchParams(filters);
     return request(`/labs?${params}`);
 }
 
-/*
- * Retrieves details for a specific research lab.
- * @param {number} labId - Lab ID
- * @returns {Promise<object>} Lab details, including PI and research topics
- */
 export async function getLab(labId) {
     return request(`/labs/${labId}`);
 }
 
-// -----------------------------------------------------------------------------
-// Research Postings
-// -----------------------------------------------------------------------------
-
-/*
- * Retrieves research opportunities, optionally filtered.
- * @param {object} filters - Optional filters (department, topic, term, compensation, etc.)
- * @returns {Promise<Array<object>>} Matching research postings
- */
 export async function getPostings(filters = {}) {
     const params = new URLSearchParams(filters);
     return request(`/postings?${params}`);
 }
 
-/*
- * Retrieves details for a specific research posting.
- * @param {number} postingId - Posting ID
- * @returns {Promise<object>} Posting details, including associated lab
- */
 export async function getPosting(postingId) {
     return request(`/postings/${postingId}`);
 }
 
-// -----------------------------------------------------------------------------
-// Applications
-// -----------------------------------------------------------------------------
-
-/*
- * Submits an application for a research posting.
- * @param {number} postingId - Posting ID
- * @param {object} applicationData - Application information (user_id, note, etc.)
- * @returns {Promise<object>} Created application
- */
 export async function applyToPosting(postingId, applicationData) {
     return request(`/postings/${postingId}/applications`, {
         method: "POST",
@@ -167,11 +84,6 @@ export async function applyToPosting(postingId, applicationData) {
     });
 }
 
-/*
- * Retrieves applications submitted by a student.
- * @param {number} userId - Student's user ID
- * @returns {Promise<Array<object>>} Student's applications and their statuses
- */
 export async function getApplications(userId) {
     return request(`/users/${userId}/applications`);
 }

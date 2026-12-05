@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { getLab, getLabs, getPostings } from '../api.js';
+import ApplicationForm from './ApplicationForm.jsx';
 import Login from './Login.jsx';
 import { clearSession, getSession, saveSession } from './session.js';
 
@@ -68,11 +69,16 @@ function PageHeading({ title, children }) {
     return <header className="page-header"><h1>{title}</h1>{children && <p>{children}</p>}</header>;
 }
 
-function PostingDetails({ posting }) {
+function PostingDetails({ posting, session, submitted, onSubmitted }) {
     const deadline = formatDate(posting.deadline);
     const labId = posting.lab_id;
     const description = typeof posting.description === 'string' && posting.description.trim();
     const prerequisites = typeof posting.prerequisites === 'string' && posting.prerequisites.trim();
+    const postingId = posting.post_id ?? posting.posting_id ?? posting.id;
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const closed = posting.post_status === 'inactive' ||
+        (deadline && new Date(posting.deadline.slice(0, 10) + 'T00:00:00') < today);
     return <article className="surface posting-detail" aria-label="Posting preview">
         <h2>{posting.title}</h2>
         <p className="detail-meta">
@@ -88,13 +94,19 @@ function PostingDetails({ posting }) {
         </div>
         {description && <section><h3>About the Project</h3><p>{posting.description}</p></section>}
         {prerequisites && <section><h3>Prerequisites</h3><p>{posting.prerequisites}</p></section>}
+        {session?.user.role?.toLowerCase() === 'student' && postingId != null && <section aria-label="Application">
+            {closed ? <p>Applications are closed for this posting.</p> :
+                <ApplicationForm key={postingId} postingId={postingId} hasSession={Boolean(session.token)}
+                    submitted={submitted.has(postingId)} onSubmitted={onSubmitted} />}
+        </section>}
     </article>;
 }
 
-function Browse({ hidden }) {
+function Browse({ hidden, session }) {
     const request = useRequest(loadPostings);
     const [filters, setFilters] = useState(initialFilters);
     const [selection, setSelection] = useState(null);
+    const [submitted, setSubmitted] = useState(() => new Set());
     const postings = (request.data ?? []).filter(posting => posting.post_status !== 'inactive');
     const query = filters.query.trim().toLowerCase();
     const results = postings.filter(posting => {
@@ -137,7 +149,8 @@ function Browse({ hidden }) {
                     </button>
                 </li>)}
             </ul>
-            {selected && <PostingDetails posting={selected} />}
+            {selected && <PostingDetails posting={selected} session={session} submitted={submitted}
+                onSubmitted={id => setSubmitted(previous => new Set([...previous, id]))} />}
         </div>
     </section>;
 }
@@ -248,7 +261,7 @@ export default function App() {
         </header>
         <main id="main-content" className="wrap main" tabIndex={-1}>
             {showLogin ? <Login onSignIn={signIn} /> : <>
-                <Browse hidden={!browse} />
+                <Browse hidden={!browse} session={session} />
                 {route === 'labs' && <Labs />}
                 {!browse && route !== 'labs' && <LabDetail key={route} id={route} />}
             </>}

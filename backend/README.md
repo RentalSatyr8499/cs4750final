@@ -1,5 +1,19 @@
 # Backend
 
+The public API accepts student applications when `SESSION_SIGNING_KEY` is
+configured. After signing in again, a student can submit a PDF of up to 2 MB
+from the posting preview. The server uses the signed session to choose the
+student and saves new submissions with status `submitted`.
+
+For Cloud Run, set `SESSION_SIGNING_KEY_SECRET` to a Secret Manager secret
+containing a randomly generated key, and set `DB_USER_SECRET` and
+`DB_PASSWORD_SECRET` to credentials for the application API. Its database
+account needs the existing login, signup and browse privileges plus `INSERT`
+on `Application(user_id, post_id, resume, status)` and `SELECT` on
+`Application(user_id, post_id, application_timestamp, status)`. Use a separate
+account from the public browse service. Verify the closed-posting and duplicate
+application triggers before enabling submissions.
+
 FastAPI service for users, student profiles, research labs, postings, and
 applications. The ASGI entry point is `backend.main:app`. Database settings
 are loaded from environment variables (or `.env`): `DB_HOST`, `DB_PORT`,

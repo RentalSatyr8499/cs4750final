@@ -1,10 +1,30 @@
 import base64
 
-from fastapi import APIRouter, Body, HTTPException
+from fastapi import APIRouter, Body, Depends, HTTPException
+from pydantic import BaseModel, Field
 
 from .database import execute, fetch_all, fetch_one
+from .session import require_student_session
 
 router = APIRouter()
+submission_router = APIRouter()
+MAX_RESUME_BYTES = 2 * 1024 * 1024
+
+
+class ResumeSubmission(BaseModel):
+    resume: str = Field(min_length=1, max_length=4 * ((MAX_RESUME_BYTES + 2) // 3))
+
+
+@submission_router.post("/postings/{posting_id}/applications", status_code=201)
+def submit_application(posting_id: int, data: ResumeSubmission, user_id: int = Depends(require_student_session)):
+    try:
+        resume = base64.b64decode(data.resume, validate=True)
+    except ValueError as error:
+        raise HTTPException(422, "Choose a valid PDF resume.") from error
+    if len(resume) > MAX_RESUME_BYTES or not resume.startswith(b"%PDF-"):
+        raise HTTPException(422, "Choose a PDF resume no larger than 2 MB.")
+
+    return apply_to_posting(posting_id, {"user_id": user_id, "resume": data.resume})
 
 
 @router.post("/postings/{posting_id}/applications", status_code=201)

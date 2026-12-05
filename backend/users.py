@@ -7,6 +7,7 @@ from fastapi import APIRouter, Body, HTTPException
 from mysql.connector import Error
 
 from .database import connect_db, execute, fetch_all, fetch_one
+from .session import session_signer
 
 router = APIRouter()
 login_router = APIRouter()
@@ -133,7 +134,12 @@ def login(data: dict = Body(...)):
         )
 
     user["email"] = user["user_email"]
-    return public_user(user)
+    profile = public_user(user)
+    signer = session_signer()
+    if signer:
+        token = signer.dumps({"user_id": user["user_id"], "role": user["role"].lower()})
+        return {"user": profile, "token": token}
+    return profile
 
 
 @router.post("/users", status_code=201)

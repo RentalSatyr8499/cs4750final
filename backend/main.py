@@ -46,6 +46,7 @@ def serve_frontend(full_path: str):
 
     dist_dir = FRONTEND_DIST.resolve()
     requested_file = (dist_dir / full_path).resolve()
+
     try:
         requested_file.relative_to(dist_dir)
     except ValueError:
@@ -54,7 +55,4 @@ def serve_frontend(full_path: str):
     if requested_file.is_file():
         return FileResponse(requested_file)
 
-    if full_path.split("/", 1)[0] == "assets" or Path(full_path).suffix:
-        raise HTTPException(status_code=404, detail="Not Found")
-
-    return frontend_index()
+    raise HTTPException(status_code=404, detail="Not Found")

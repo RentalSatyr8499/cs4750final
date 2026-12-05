@@ -1,3 +1,4 @@
+import { getSession } from "./src/session.js";
 
 // Set at build time; the default resolves alongside the deployed index.html.
 const BASE_URL = (import.meta.env.VITE_API_BASE_URL || "./api").replace(/\/+$/, "");
@@ -10,10 +11,13 @@ const BASE_URL = (import.meta.env.VITE_API_BASE_URL || "./api").replace(/\/+$/, 
  * @throws {Error} If the server returns a non-2xx status
  */
 async function request(endpoint, options = {}) {
+    // If the backend issued a token at login, send it with every request.
+    const token = getSession()?.token;
     const response = await fetch(`${BASE_URL}${endpoint}`, {
         ...options,
         headers: {
             "Content-Type": "application/json",
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
             ...options.headers
         }
     });
@@ -57,6 +61,21 @@ export async function createUser(userData) {
         method: "POST",
         body: JSON.stringify(userData)
     });
+}
+
+/*
+ * Signs in with email and password.
+ * Expected backend contract: POST /login { email, password }
+ *   -> 200 with the user, either directly or as { user, token }
+ *   -> 401 { detail } on bad credentials
+ * @returns {Promise<{user: object, token?: string}>} Session to store
+ */
+export async function login(email, password) {
+    const data = await request("/login", {
+        method: "POST",
+        body: JSON.stringify({ email, password })
+    });
+    return data?.user ? { user: data.user, token: data.token } : { user: data };
 }
 
 // -----------------------------------------------------------------------------

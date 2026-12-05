@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { getLab, getLabs, getPostings } from '../api.js';
+import Login from './Login.jsx';
+import { clearSession, getSession, saveSession } from './session.js';
 
 const initialFilters = { query: '', department: '', topic: '', term: '', compensation: '', sort: 'deadline' };
 const filterLabels = { department: 'Department', topic: 'Research topic', term: 'Term', compensation: 'Compensation' };
@@ -197,6 +199,7 @@ const currentRoute = () => {
 };
 
 export default function App() {
+    const [session, setSession] = useState(getSession);
     const [route, setRoute] = useState(currentRoute);
     useEffect(() => {
         const handleHash = () => {
@@ -207,6 +210,17 @@ export default function App() {
         return () => window.removeEventListener('hashchange', handleHash);
     }, []);
     const browse = route === 'browse';
+
+    const signIn = next => {
+        saveSession(next);
+        setSession(next);
+    };
+    const signOut = () => {
+        clearSession();
+        setSession(null);
+        location.hash = '';
+    };
+    const user = session?.user;
 
     return <>
         <a className="skip-link" href="#main-content" onClick={event => {
@@ -219,16 +233,22 @@ export default function App() {
                     <span className="brand-mark" aria-hidden="true">R</span>
                     <span>UVA Research Board<small>CS 4750 Research Opportunity Finder Project</small></span>
                 </a>
-                <nav aria-label="Primary">
+                {user && <nav aria-label="Primary">
                     <a href="#browse" aria-current={browse ? 'page' : undefined}>Browse Postings</a>
                     <a href="#labs" aria-current={!browse ? 'page' : undefined}>Research Labs</a>
-                </nav>
+                </nav>}
+                {user && <div className="account">
+                    <span>{user.user_name || user.email}</span>
+                    <button type="button" className="sign-out" onClick={signOut}>Sign out</button>
+                </div>}
             </div>
         </header>
         <main id="main-content" className="wrap main" tabIndex={-1}>
-            <Browse hidden={!browse} />
-            {route === 'labs' && <Labs />}
-            {!browse && route !== 'labs' && <LabDetail key={route} id={route} />}
+            {user ? <>
+                <Browse hidden={!browse} />
+                {route === 'labs' && <Labs />}
+                {!browse && route !== 'labs' && <LabDetail key={route} id={route} />}
+            </> : <Login onSignIn={signIn} />}
         </main>
     </>;
 }

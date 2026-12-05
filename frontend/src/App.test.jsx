@@ -1,12 +1,19 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import App from './App.jsx';
 import { getLab, getPostings } from '../api.js';
 
-vi.mock('../api.js', () => ({ getLab: vi.fn(), getPostings: vi.fn() }));
+import { saveSession } from './session.js';
 
-afterEach(() => history.replaceState(null, '', location.pathname));
+vi.mock('../api.js', () => ({ getLab: vi.fn(), getPostings: vi.fn(), login: vi.fn(), createUser: vi.fn() }));
+
+beforeEach(() => saveSession({ user: { id: 1, email: 'student@virginia.edu', user_name: 'Test Student', role: 'student' } }));
+afterEach(() => {
+    vi.clearAllMocks();
+    localStorage.clear();
+    history.replaceState(null, '', location.pathname);
+});
 
 test('shows loading while the request is pending', () => {
     getPostings.mockReturnValue(new Promise(() => {}));

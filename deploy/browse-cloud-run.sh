@@ -32,6 +32,7 @@ DOCKER
 gcloud run deploy "$service" --source="$work/source" --project="$project" \
     --region="$region" --execution-environment=gen2 --add-cloudsql-instances="$instance" \
     --service-account="$RUNTIME_SERVICE_ACCOUNT" \
+    --remove-env-vars=DB_USER,DB_PASSWORD \
     --update-env-vars="DB_NAME=$database,DB_SOCKET=/cloudsql/$instance" \
     --update-secrets="DB_USER=$DB_USER_SECRET:latest,DB_PASSWORD=$DB_PASSWORD_SECRET:latest" \
     --max-instances=2 --allow-unauthenticated --quiet

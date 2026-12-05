@@ -24,7 +24,7 @@ def submit_application(posting_id: int, data: ResumeSubmission, user_id: int = D
     if len(resume) > MAX_RESUME_BYTES or not resume.startswith(b"%PDF-"):
         raise HTTPException(422, "Choose a PDF resume no larger than 2 MB.")
 
-    return apply_to_posting(posting_id, {"user_id": user_id, "resume": data.resume})
+    return save_application(posting_id, user_id, resume, "submitted")
 
 
 @router.post("/postings/{posting_id}/applications", status_code=201)
@@ -34,6 +34,19 @@ def apply_to_posting(posting_id: int, data: dict = Body(...)):
     if not user_id:
         raise HTTPException(status_code=422, detail="user_id is required.")
 
+    try:
+        resume = base64.b64decode(data.get("resume") or "", validate=True)
+    except (TypeError, ValueError) as error:
+        raise HTTPException(422, "Resume must be valid Base64.") from error
+
+    status = data.get("status", "submitted")
+    if not isinstance(status, str) or len(status) > 15:
+        raise HTTPException(422, "Invalid application status.")
+
+    return save_application(posting_id, user_id, resume, status)
+
+
+def save_application(posting_id, user_id, resume, status):
     user = fetch_one(
         "SELECT user_id FROM `Users` WHERE user_id = %s",
         (user_id,)
@@ -49,21 +62,6 @@ def apply_to_posting(posting_id: int, data: dict = Body(...)):
 
     if not posting:
         raise HTTPException(status_code=404, detail="Posting not found.")
-
-    resume = data.get("resume", "")
-
-    if resume:
-        try:
-            resume = base64.b64decode(resume, validate=True)
-        except Exception:
-            raise HTTPException(status_code=422, detail="Resume must be valid Base64.")
-    else:
-        resume = b""
-
-    status = data.get("status", "submitted")
-
-    if not isinstance(status, str) or len(status) > 15:
-        raise HTTPException(status_code=422, detail="Invalid application status.")
 
     execute(
         """

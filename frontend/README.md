@@ -17,15 +17,19 @@ Vite prints.
 ## Deployment
 
 ```bash
-npm run build
+VITE_API_BASE_URL="https://YOUR_CLOUD_RUN_URL" npm run build
 ```
 
-Serve `dist/` from your web host. Configure that host to forward `/api`
-requests to FastAPI, stripping the `/api` prefix.
+Deploy the full backend, including the login endpoint, from the project root:
 
-For an API on a separate origin, set `VITE_API_BASE_URL` before building and
-configure CORS on the API server for the frontend origin. The frontend build
-contains only public configuration.
+```bash
+bash deploy/login-cloud-run.sh
+```
+
+Set `VITE_API_BASE_URL` to the URL printed by the script when building the
+frontend. The script configures the backend to accept browser requests from the
+Firebase Hosting origins listed in `backend/main.py`. Deploy `dist/` to Firebase
+Hosting after building.
 
 ## API usage
 

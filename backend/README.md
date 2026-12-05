@@ -27,7 +27,9 @@ Loads database configuration and provides shared MySQL access.
 
 Handles user accounts and student profiles.
 
-- `hash_password(password)` — creates a salted PBKDF2-SHA256 password hash.
+- `hash_password(password)` — creates a salted PBKDF2-SHA256 password hash, stored as `pbkdf2_sha256$<salt>$<hash>`.
+- `verify_password(password, stored)` — checks a password against a stored hash in constant time; non-hashed (plaintext) values never match.
+- `login(data)` — `POST /login`; takes `email` and `password`, returns the public user, or 401 for an unknown email or wrong password.
 - `public_user(user)` — removes the password field and adds the public `id` alias.
 - `get_student_profile(user_id)` — retrieves a profile and its skills.
 - `get_user(user_id)` — `GET /users/{user_id}`; retrieves a public user.

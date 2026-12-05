@@ -1,4 +1,5 @@
 import hashlib
+import hmac
 import secrets
 import uuid
 
@@ -9,17 +10,39 @@ from .database import connect_db, execute, fetch_all, fetch_one
 
 router = APIRouter()
 
+PASSWORD_ITERATIONS = 600000
 
-def hash_password(password):
-    salt = secrets.token_hex(16)
-    hashed = hashlib.pbkdf2_hmac(
+
+def pbkdf2(password, salt):
+    return hashlib.pbkdf2_hmac(
         "sha256",
         password.encode(),
         bytes.fromhex(salt),
-        600000
-    )
+        PASSWORD_ITERATIONS
+    ).hex()
 
-    return f"pbkdf2_sha256${salt}${hashed.hex()}"
+
+def hash_password(password):
+    salt = secrets.token_hex(16)
+    return f"pbkdf2_sha256${salt}${pbkdf2(password, salt)}"
+
+
+def verify_password(password, stored):
+    """Checks a password against a stored 'pbkdf2_sha256$salt$hash' string.
+
+    Anything not in that format (for example a plaintext seed password)
+    never matches.
+    """
+    try:
+        scheme, salt, expected = stored.split("$")
+        if scheme != "pbkdf2_sha256":
+            return False
+        actual = pbkdf2(password, salt)
+    except (AttributeError, ValueError):
+        return False
+
+    # Constant-time comparison so response timing doesn't leak the hash.
+    return hmac.compare_digest(actual, expected)
 
 
 def public_user(user):
@@ -74,6 +97,39 @@ def get_user(user_id: int):
 
     if not user:
         raise HTTPException(status_code=404, detail="User not found.")
+
+    user["email"] = user["user_email"]
+    return public_user(user)
+
+
+@router.post("/login")
+def login(data: dict = Body(...)):
+    email = data.get("email", data.get("user_email"))
+    password = data.get("password")
+
+    if not isinstance(email, str) or not email.strip() \
+            or not isinstance(password, str) or not password:
+        raise HTTPException(
+            status_code=422,
+            detail="Email and password are required."
+        )
+
+    user = fetch_one(
+        """
+        SELECT user_id, user_email, computing_id, user_name, role, password
+        FROM `Users`
+        WHERE user_email = %s
+        """,
+        (email.strip(),)
+    )
+
+    # Same response for an unknown email and a wrong password, so the
+    # endpoint can't be used to find out which emails have accounts.
+    if not user or not verify_password(password, user["password"]):
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid email or password."
+        )
 
     user["email"] = user["user_email"]
     return public_user(user)

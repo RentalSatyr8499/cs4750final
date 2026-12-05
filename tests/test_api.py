@@ -115,6 +115,41 @@ def main():
     test("Nonexistent user returns 404", status == 404)
 
     # -------------------------------------------------------------------------
+    # Login
+    # -------------------------------------------------------------------------
+
+    if user_id is not None:
+        status, data = request("POST", "/login", {
+            "email": email,
+            "password": "TestPassword123!"
+        })
+        test("POST /login succeeds with the correct password", status == 200)
+        test("POST /login returns the signed-in user",
+             isinstance(data, dict) and str(get_id(data)) == str(user_id))
+        test("POST /login does not return the password hash",
+             isinstance(data, dict) and "password" not in data)
+
+        status, data = request("POST", "/login", {
+            "email": email,
+            "password": "WrongPassword123!"
+        })
+        test("POST /login rejects a wrong password", status == 401)
+    else:
+        skip("POST /login succeeds with the correct password")
+        skip("POST /login returns the signed-in user")
+        skip("POST /login does not return the password hash")
+        skip("POST /login rejects a wrong password")
+
+    status, data = request("POST", "/login", {
+        "email": f"nobody_{time.time_ns()}@example.com",
+        "password": "TestPassword123!"
+    })
+    test("POST /login rejects an unknown email", status == 401)
+
+    status, data = request("POST", "/login", {"email": email})
+    test("POST /login requires a password", status == 422)
+
+    # -------------------------------------------------------------------------
     # Student Profiles
     # -------------------------------------------------------------------------
 

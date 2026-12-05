@@ -6,7 +6,7 @@ export default defineConfig({
     base: './',
     server: {
         proxy: {
-            '/api': {
+            '^/api(?:/|$)': {
                 target: process.env.BACKEND_PROXY_TARGET || 'http://127.0.0.1:8000',
                 rewrite: path => path.replace(/^\/api(?=\/|$)/, '')
             }

@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>UVA Research Board | Visual preview</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="preview.js" defer></script>
+</head>
+<body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <div class="preview-bar">
+        <div class="wrap preview-inner">
+            <span>Design preview <span class="preview-divider" aria-hidden="true">/</span> Sample data</span>
+            <div class="role-switch" role="group" aria-label="Preview as">
+                <span>Preview as</span>
+                <button type="button" data-preview-role="student" aria-pressed="true">Student</button>
+                <button type="button" data-preview-role="faculty" aria-pressed="false">Faculty</button>
+            </div>
+        </div>
+    </div>
+    <header class="site-header" id="site-header">
+        <div class="wrap navbar">
+            <a class="brand" href="#browse" aria-label="UVA Research Board home">
+                <span class="brand-mark" aria-hidden="true"><span></span></span>
+                <span>UVA Research Board</span>
+            </a>
+            <nav aria-label="Primary">
+                <a href="#browse" data-nav="browse">Browse Postings</a>
+                <a href="#student" data-nav="student">My Profile</a>
+                <a href="#faculty" data-nav="faculty" hidden>My Dashboard</a>
+                <a href="#directory" data-nav="directory">Directory</a>
+            </nav>
+            <details class="account-menu">
+                <summary id="account-initials" aria-label="Account menu">MC</summary>
+                <div class="account-options">
+                    <a href="#settings">Settings</a>
+                    <a href="#login">Sign out</a>
+                </div>
+            </details>
+        </div>
+    </header>
+
+    <main id="main" class="wrap main" tabindex="-1">
+        <section id="browse" data-screen>
+            <header class="page-header">
+                <h1>Browse Research Postings</h1>
+                <p>Explore open research positions across UVA.</p>
+            </header>
+            <form class="filters" id="posting-filters">
+                <label class="search-field">Search<input name="query" type="search" placeholder="Search postings or labs"></label>
+                <label>Department<select name="department"><option value="">All departments</option><option>Computer Science</option><option>Data Science</option><option>Biomedical Engineering</option></select></label>
+                <label>Research topic<select name="topic"><option value="">All topics</option><option>Medical imaging</option><option>Machine learning</option><option>Robotics</option></select></label>
+                <label>Term<select name="term"><option value="">All terms</option><option>Spring 2027</option><option>Summer 2027</option></select></label>
+                <label>Compensation<select name="compensation"><option value="">Any type</option><option>Paid</option><option>Credit</option></select></label>
+                <label>Sort by<select name="sort"><option value="deadline">Deadline</option><option value="newest">Newest</option><option value="publications">Publication count</option></select></label>
+            </form>
+            <div class="result-line"><p id="posting-count" aria-live="polite"></p><button class="text-button" type="reset" form="posting-filters">Clear filters</button></div>
+            <div class="browse-grid">
+                <div id="posting-list" class="posting-list" aria-label="Research postings"></div>
+                <article id="posting-detail" class="surface posting-detail" aria-label="Posting preview"></article>
+            </div>
+        </section>
+
+        <section id="student" data-screen hidden>
+            <header class="page-header"><h1>My Profile</h1><p>Update your academic details and keep track of your research applications.</p></header>
+            <div class="dashboard-grid">
+                <div class="stack">
+                    <article class="surface panel">
+                        <div class="panel-heading"><h2>Student Profile</h2><button class="button primary" data-open="profile-dialog">Edit Profile</button></div>
+                        <div class="identity"><span class="avatar" aria-hidden="true">MC</span><div><h3>Maya Chen</h3><p>Computer Science · Year 3</p></div></div>
+                        <dl class="data-list">
+                            <div><dt>Degree level</dt><dd>Undergraduate</dd></div><div><dt>GPA</dt><dd>3.75 / 4.00</dd></div>
+                            <div><dt>Availability</dt><dd>10 hours/week</dd></div><div><dt>Resume</dt><dd><button class="text-button" data-demo="The resume link is an example.">View resume</button></dd></div>
+                        </dl>
+                        <div class="bio"><h3>Bio</h3><p>Interested in applied machine learning and health data. Looking for a research group where I can contribute to a real project.</p></div>
+                    </article>
+                    <article class="surface panel">
+                        <h2>Skills</h2>
+                        <ul class="tags" aria-label="Sample skills">
+                            <li>Python <button class="text-button" aria-label="Remove Python" data-demo="Removing skills is shown for layout only.">×</button></li>
+                            <li>SQL <button class="text-button" aria-label="Remove SQL" data-demo="Removing skills is shown for layout only.">×</button></li>
+                            <li>Data Analysis <button class="text-button" aria-label="Remove Data Analysis" data-demo="Removing skills is shown for layout only.">×</button></li>
+                        </ul>
+                        <form class="inline-form" data-preview-submit="Skill entry previewed.">
+                            <label><span class="sr-only">New skill</span><input required maxlength="50" placeholder="Add a skill"></label><button class="button secondary">Add Skill</button>
+                        </form>
+                    </article>
+                </div>
+                <div class="stack">
+                    <article class="surface panel">
+                        <h2>My Applications</h2>
+                        <div class="table-scroll"><table>
+                            <thead><tr><th>Position</th><th>Submitted</th><th>Status</th><th>Action</th></tr></thead>
+                            <tbody>
+                                <tr><td><strong>Clinical Data Intern</strong><small>Health Data Lab</small></td><td>Nov 18, 2026</td><td><span class="badge amber">Under Review</span></td><td><button class="button secondary compact" data-open="withdraw-dialog">Withdraw</button></td></tr>
+                                <tr><td><strong>Applied AI Research Assistant</strong><small>Learning Systems Lab</small></td><td>Nov 10, 2026</td><td><span class="badge blue">Interview</span></td><td><button class="button secondary compact" data-open="withdraw-dialog">Withdraw</button></td></tr>
+                                <tr><td><strong>Data Engineering Intern</strong><small>Systems Lab</small></td><td>Oct 28, 2026</td><td><span class="badge gray">Withdrawn</span></td><td>—</td></tr>
+                            </tbody>
+                        </table></div>
+                    </article>
+                    <article class="surface panel">
+                        <h2>Saved Postings</h2>
+                        <div class="list-row"><div><strong>Research Assistant, Medical Imaging</strong><small>Computational Imaging Lab · Apply by Jan 15</small></div><div class="actions"><button class="button primary compact" data-open="apply-dialog">Apply Now</button><button class="button secondary compact" data-demo="Remove saved posting previewed.">Remove</button></div></div>
+                        <div class="list-row"><div><strong>Robotics Lab Assistant</strong><small>Autonomous Systems Lab · Apply by Jan 25</small></div><div class="actions"><button class="button primary compact" data-open="apply-dialog">Apply Now</button><button class="button secondary compact" data-demo="Remove saved posting previewed.">Remove</button></div></div>
+                    </article>
+                    <article class="surface panel">
+                        <h2>Recommended for You</h2>
+                        <p class="muted">Open postings that fit your availability.</p>
+                        <div class="list-row"><div><strong>Robotics Lab Assistant</strong><small>8 hours/week · Course credit</small></div><a href="#browse" data-posting-link="robotics" class="button secondary compact">View Details</a></div>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <section id="faculty" data-screen hidden>
+            <header class="page-header split-header"><div><h1>My Dashboard</h1><p>Dr. Priya Shah · Computer Science</p></div><a class="button primary" href="#new-posting">+ New Posting</a></header>
+            <h2 class="section-title">My Postings</h2>
+            <div class="faculty-postings">
+                <article class="surface panel"><span class="badge green">Active</span><h3>Research Assistant, Medical Imaging</h3><p class="muted">Computational Imaging Lab · Spring 2027</p><div class="card-footer"><strong>12 applicants</strong><div class="actions"><a class="button secondary compact" href="#edit-posting">Edit</a><button class="button secondary compact" data-open="close-posting-dialog">Close</button></div></div></article>
+                <article class="surface panel"><span class="badge green">Active</span><h3>Computer Vision Research Intern</h3><p class="muted">Computational Imaging Lab · Spring 2027</p><div class="card-footer"><strong>8 applicants</strong><button class="button secondary compact" data-demo="This card represents another posting.">View Posting</button></div></article>
+                <article class="surface panel"><span class="badge gray">Inactive</span><h3>Imaging Data Assistant</h3><p class="muted">Computational Imaging Lab · Fall 2026</p><div class="card-footer"><strong>5 applicants</strong></div></article>
+            </div>
+            <article class="surface panel applicants">
+                <div class="panel-heading"><div><h2>Applicant Review</h2><p class="muted">Research Assistant, Medical Imaging</p></div><button class="button secondary" data-demo="Applicant CSV export previewed.">Export Applicant CSV</button></div>
+                <div class="table-scroll"><table>
+                    <thead><tr><th>Student</th><th>Major &amp; Year</th><th>GPA</th><th>Resume</th><th>Applied</th><th>Status</th><th>Action</th></tr></thead>
+                    <tbody>
+                        <tr><td><strong>Maya Chen</strong></td><td>Computer Science · 3</td><td>3.75</td><td><button class="text-button" data-demo="This resume is an example.">View PDF</button></td><td>Dec 2, 2026</td><td><select aria-label="Maya Chen status"><option>Submitted</option><option selected>Under Review</option><option>Interview</option><option>Accepted</option><option>Rejected</option></select></td><td><button class="button primary compact" data-demo="Status update previewed.">Update</button></td></tr>
+                        <tr><td><strong>Jordan Lewis</strong></td><td>Data Science · 2</td><td>3.62</td><td><button class="text-button" data-demo="This resume is an example.">View PDF</button></td><td>Dec 3, 2026</td><td><select aria-label="Jordan Lewis status"><option selected>Submitted</option><option>Under Review</option><option>Interview</option><option>Accepted</option><option>Rejected</option></select></td><td><button class="button primary compact" data-demo="Status update previewed.">Update</button></td></tr>
+                    </tbody>
+                </table></div>
+            </article>
+        </section>
+
+        <section id="posting-form" data-screen class="narrow" hidden>
+            <article class="surface panel form-panel">
+                <a class="back-link" href="#faculty">← Back to Dashboard</a>
+                <header class="page-header"><h1 id="form-title">Add Research Posting</h1><p>Enter the details students will see when they browse.</p></header>
+                <form id="faculty-posting-form" class="form-grid">
+                    <label class="span-all">Position title<input name="title" required maxlength="200"></label>
+                    <p class="span-all form-context"><strong>Lab affiliation</strong><br>Computational Imaging Lab</p>
+                    <label>Term<select name="term" required><option value="">Select a term</option><option>Spring 2027</option><option>Summer 2027</option></select></label>
+                    <label>Compensation type<select name="compensation" required><option value="">Select compensation</option><option>Paid</option><option>Credit</option></select></label>
+                    <label>Weekly hours<input name="hours" type="number" min="1" required></label>
+                    <label>Application deadline<input name="deadline" type="date" required aria-describedby="deadline-error"><small id="deadline-error" class="error" role="alert" hidden></small></label>
+                    <label class="span-all">Description<textarea name="description" rows="4" required></textarea></label>
+                    <label class="span-all">Prerequisites<textarea name="prerequisites" rows="3"></textarea></label>
+                    <div class="actions form-actions span-all"><a href="#faculty" class="button secondary">Cancel</a><button class="button primary" id="posting-submit">Publish Posting</button></div>
+                </form>
+            </article>
+        </section>
+
+        <section id="directory" data-screen hidden>
+            <header class="page-header"><h1>Directory</h1><p>Find UVA students and faculty by name, major, or department.</p></header>
+            <form class="filters directory-filters" id="directory-filters">
+                <label class="search-field">Search<input name="query" type="search" placeholder="Search people"></label>
+                <label>Role<select name="role"><option value="">Everyone</option><option value="faculty">Faculty</option><option value="student">Students</option></select></label>
+                <label>Faculty department<select name="department"><option value="">All departments</option><option>Computer Science</option><option>Data Science</option><option>Biomedical Engineering</option></select></label>
+            </form>
+            <p class="result-line" id="people-count" aria-live="polite"></p>
+            <div id="people-list" class="stack"></div>
+        </section>
+
+        <section id="person" data-screen hidden></section>
+        <section id="lab" data-screen hidden></section>
+
+        <section id="settings" class="narrow" data-screen hidden>
+            <header class="page-header"><h1>Account Settings</h1><p>Review your account details.</p></header>
+            <div class="stack">
+                <article class="surface panel"><h2>Your Account</h2><dl class="data-list"><div><dt>Name</dt><dd id="settings-name">Maya Chen</dd></div><div><dt>Email</dt><dd id="settings-email">mc@example.org</dd></div><div><dt>Role</dt><dd id="settings-role">Student</dd></div></dl></article>
+                <article class="surface panel"><h2>Deactivate Account</h2><p class="muted">Deactivate your account to end your access to the research board.</p><button class="button danger" data-open="deactivate-dialog">Deactivate Account</button></article>
+            </div>
+        </section>
+
+        <section id="login" class="auth-card surface panel" data-screen hidden>
+            <div class="auth-brand">UVA Research Board</div><h1 id="auth-title">Sign in</h1><p class="muted" id="auth-intro">Use your UVA Google account to access the research board.</p>
+            <button class="button primary" id="continue-preview">Continue with Google</button>
+            <p class="auth-switch" id="auth-switch">New here? <a href="#register">Create an account</a></p>
+        </section>
+    </main>
+
+    <dialog id="apply-dialog" aria-labelledby="apply-title"><form data-preview-submit="Application form previewed."><h2 id="apply-title">Apply to Posting</h2><p class="muted">Attach a resume for the faculty reviewer.</p><label>Resume<input type="file" accept=".pdf,.doc,.docx"></label><div class="form-actions actions"><button type="button" class="button secondary" data-close>Cancel</button><button class="button primary">Submit Application</button></div></form></dialog>
+    <dialog id="profile-dialog" aria-labelledby="edit-title"><form class="form-grid" data-preview-submit="Profile form previewed."><h2 id="edit-title" class="span-all">Edit Profile</h2>
+        <label class="span-all">Name<input value="Maya Chen" maxlength="100" required></label><label>Degree level<select><option>Undergraduate</option><option>Graduate</option></select></label><label>Year<input type="number" min="1" value="3"></label><label>Major<input value="Computer Science"></label><label>GPA<input type="number" min="0" max="4" step=".01" value="3.75"></label><label>Availability (hours/week)<input type="number" min="1" value="10"></label><label>Resume URL<input type="url" placeholder="https://"></label><label class="span-all">Bio<textarea rows="3">Interested in applied machine learning and health data.</textarea></label><div class="form-actions actions span-all"><button type="button" class="button secondary" data-close>Cancel</button><button class="button primary">Save Changes</button></div></form></dialog>
+    <dialog id="withdraw-dialog" aria-labelledby="withdraw-title"><form data-preview-submit="Application withdrawal previewed."><h2 id="withdraw-title">Withdraw Application?</h2><p class="muted">The application will appear as withdrawn in your history.</p><div class="form-actions actions"><button type="button" class="button secondary" data-close>Cancel</button><button class="button danger">Withdraw Application</button></div></form></dialog>
+    <dialog id="close-posting-dialog" aria-labelledby="close-title"><form data-preview-submit="Close posting previewed."><h2 id="close-title">Close Posting?</h2><p class="muted">The posting will stop accepting applications.</p><div class="form-actions actions"><button type="button" class="button secondary" data-close>Cancel</button><button class="button danger">Close Posting</button></div></form></dialog>
+    <dialog id="deactivate-dialog" aria-labelledby="deactivate-title"><form data-preview-submit="Account deactivation previewed."><h2 id="deactivate-title">Deactivate Your Account?</h2><p class="muted">Your session will end and you’ll lose access to this account.</p><div class="form-actions actions"><button type="button" class="button secondary" data-close>Cancel</button><button class="button danger">Deactivate Account</button></div></form></dialog>
+    <p class="toast" id="toast" role="status" hidden></p>
+</body>
+</html>

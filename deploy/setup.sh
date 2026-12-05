@@ -1,6 +1,8 @@
+
 #!/usr/bin/env bash
 set -euo pipefail
-cd "$(dirname "$0")"
+
+cd "$(dirname "$0")/.."
 
 echo "Setting up Python environment..."
 
@@ -23,5 +25,6 @@ echo "Installing backend dependencies..."
 
 echo ""
 echo "Setup complete!"
+echo "Virtual environment: $(pwd)/.venv"
 echo "Activate with: source .venv/bin/activate"
 echo "Run deployment with: bash deploy/start.sh"

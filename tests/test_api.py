@@ -283,6 +283,10 @@ def main():
                 "GET", f"/users/{user_id}/applications"
             )
 
+            print("DEBUG user_id:", user_id)
+            print("DEBUG posting_id:", posting_id)
+            print("DEBUG applications:", applications)
+
             test("GET user applications returns 200", status == 200)
             test("GET user applications returns an array",
                  isinstance(applications, list))

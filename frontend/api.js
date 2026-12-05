@@ -20,7 +20,7 @@ async function request(endpoint, options = {}) {
 
     if (!response.ok) {
         const body = await response.json().catch(() => null);
-        const message = body?.message || body?.error;
+        const message = body?.message || body?.error || body?.detail;
         throw new Error(typeof message === "string" ? message : `API error: ${response.status}`);
     }
 

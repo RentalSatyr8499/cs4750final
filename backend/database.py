@@ -41,7 +41,8 @@ def connect_db():
 
         return mysql.connector.connect(**connection_args)
 
-    except Error:
+    except Error as error:
+        print(f"Database connection error: {error}")
         raise HTTPException(
             status_code=503,
             detail="Could not connect to the database."

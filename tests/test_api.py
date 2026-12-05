@@ -134,6 +134,9 @@ def main():
             "PUT", f"/students/{user_id}", profile_data
         )
 
+        print("DEBUG PUT status:", status)
+        print("DEBUG PUT response:", updated)
+
         test("PUT /students/{id} updates profile", status == 200)
 
         status, data = request("GET", f"/students/{user_id}")

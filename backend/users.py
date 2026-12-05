@@ -1,0 +1,251 @@
+import hashlib
+import secrets
+import uuid
+
+from fastapi import APIRouter, Body, HTTPException
+from mysql.connector import Error
+
+from .database import connect_db, execute, fetch_all, fetch_one
+
+router = APIRouter()
+
+
+def hash_password(password):
+    salt = secrets.token_hex(16)
+    hashed = hashlib.pbkdf2_hmac(
+        "sha256",
+        password.encode(),
+        bytes.fromhex(salt),
+        600000
+    )
+
+    return f"pbkdf2_sha256${salt}${hashed.hex()}"
+
+
+def public_user(user):
+    if not user:
+        return None
+
+    user.pop("password", None)
+    user["id"] = user["user_id"]
+    return user
+
+
+def get_student_profile(user_id):
+    profile = fetch_one(
+        """
+        SELECT user_id, degree_level, year, major, gpa,
+               weekly_availability, bio, resume_url
+        FROM `Student`
+        WHERE user_id = %s
+        """,
+        (user_id,)
+    )
+
+    if not profile:
+        raise HTTPException(status_code=404, detail="Student profile not found.")
+
+    skills = fetch_all(
+        """
+        SELECT skill_name
+        FROM `Student_Skill`
+        WHERE user_id = %s
+        """,
+        (user_id,)
+    )
+
+    profile["skills"] = [skill["skill_name"] for skill in skills]
+    profile["availability"] = profile["weekly_availability"]
+    profile["id"] = profile["user_id"]
+
+    return profile
+
+
+@router.get("/users/{user_id}")
+def get_user(user_id: int):
+    user = fetch_one(
+        """
+        SELECT user_id, user_email, computing_id, user_name, role
+        FROM `Users`
+        WHERE user_id = %s
+        """,
+        (user_id,)
+    )
+
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found.")
+
+    user["email"] = user["user_email"]
+    return public_user(user)
+
+
+@router.post("/users", status_code=201)
+def create_user(data: dict = Body(...)):
+    email = data.get("email", data.get("user_email"))
+    password = data.get("password")
+    role = data.get("role", "student")
+
+    if not email or not password:
+        raise HTTPException(
+            status_code=422,
+            detail="Email and password are required."
+        )
+
+    if not isinstance(email, str) or len(email) > 100:
+        raise HTTPException(status_code=422, detail="Invalid email.")
+
+    if not isinstance(password, str) or not password:
+        raise HTTPException(status_code=422, detail="Invalid password.")
+
+    if not isinstance(role, str) or len(role) > 10:
+        raise HTTPException(status_code=422, detail="Invalid role.")
+
+    computing_id = data.get("computing_id") or f"u{uuid.uuid4().hex[:9]}"
+    user_name = data.get("user_name") or email.split("@")[0]
+
+    if len(computing_id) > 10 or len(user_name) > 100:
+        raise HTTPException(status_code=422, detail="Invalid user information.")
+
+    connection = connect_db()
+
+    try:
+        cursor = connection.cursor(dictionary=True)
+
+        cursor.execute(
+            """
+            INSERT INTO `Users`
+                (password, role, user_email, computing_id, user_name)
+            VALUES (%s, %s, %s, %s, %s)
+            """,
+            (
+                hash_password(password),
+                role,
+                email,
+                computing_id,
+                user_name
+            )
+        )
+
+        user_id = cursor.lastrowid
+
+        if role.lower() == "student":
+            cursor.execute(
+                "INSERT INTO `Student` (user_id) VALUES (%s)",
+                (user_id,)
+            )
+
+        connection.commit()
+
+        return {
+            "id": user_id,
+            "user_id": user_id,
+            "email": email,
+            "user_email": email,
+            "computing_id": computing_id,
+            "user_name": user_name,
+            "role": role
+        }
+
+    except Error as error:
+        connection.rollback()
+
+        if error.errno == 1062:
+            raise HTTPException(status_code=409, detail="Email or computing ID already exists.")
+
+        raise HTTPException(status_code=500, detail="Could not create user.")
+
+    finally:
+        cursor.close()
+        connection.close()
+
+
+@router.get("/students/{user_id}")
+def read_student_profile(user_id: int):
+    return get_student_profile(user_id)
+
+
+@router.put("/students/{user_id}")
+def update_student_profile(user_id: int, data: dict = Body(...)):
+    user = fetch_one(
+        "SELECT user_id FROM `Users` WHERE user_id = %s",
+        (user_id,)
+    )
+
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found.")
+
+    profile = fetch_one(
+        "SELECT user_id FROM `Student` WHERE user_id = %s",
+        (user_id,)
+    )
+
+    if not profile:
+        execute(
+            "INSERT INTO `Student` (user_id) VALUES (%s)",
+            (user_id,)
+        )
+
+    fields = {
+        "degree_level": "degree_level",
+        "year": "year",
+        "major": "major",
+        "gpa": "gpa",
+        "weekly_availability": "weekly_availability",
+        "availability": "weekly_availability",
+        "bio": "bio",
+        "resume_url": "resume_url"
+    }
+
+    updates = {}
+    for key, column in fields.items():
+        if key in data:
+            updates[column] = data[key]
+
+    if updates:
+        assignments = ", ".join(f"`{key}` = %s" for key in updates)
+        values = list(updates.values()) + [user_id]
+
+        execute(
+            f"UPDATE `Student` SET {assignments} WHERE user_id = %s",
+            tuple(values)
+        )
+
+    if "skills" in data:
+        skills = data["skills"]
+
+        if not isinstance(skills, list) or not all(
+            isinstance(skill, str) and 0 < len(skill) <= 50
+            for skill in skills
+        ):
+            raise HTTPException(status_code=422, detail="Invalid skills list.")
+
+        connection = connect_db()
+
+        try:
+            cursor = connection.cursor()
+
+            cursor.execute(
+                "DELETE FROM `Student_Skill` WHERE user_id = %s",
+                (user_id,)
+            )
+
+            for skill in set(skills):
+                cursor.execute(
+                    """
+                    INSERT INTO `Student_Skill` (user_id, skill_name)
+                    VALUES (%s, %s)
+                    """,
+                    (user_id, skill)
+                )
+
+            connection.commit()
+
+        except Error:
+            connection.rollback()
+            raise HTTPException(status_code=500, detail="Could not update skills.")
+
+        finally:
+            cursor.close()
+            connection.close()
+
+    return get_student_profile(user_id)

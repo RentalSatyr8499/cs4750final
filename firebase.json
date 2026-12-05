@@ -1,6 +1,7 @@
 {
   "hosting": {
     "public": "frontend/dist",
+    "predeploy": ["bash deploy/build-hosting.sh"],
     "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
     "rewrites": [
       { "source": "**", "destination": "/index.html" }

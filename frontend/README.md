@@ -27,6 +27,14 @@ For an API on a separate origin, set `VITE_API_BASE_URL` before building and
 configure CORS on the API server for the frontend origin. The frontend build
 contains only public configuration.
 
+For Firebase Hosting, export `VITE_API_BASE_URL` with the HTTPS URL of the API
+that serves `POST /login`. Hosting's predeploy hook checks the login route and
+its CORS response before rebuilding `frontend/dist`. The default origin is
+`https://cs4750-final-45123.web.app`. Set `HOSTING_ORIGIN` when targeting a
+different origin and allow that origin in the backend CORS configuration.
+The check sends an empty request, so a successful check confirms routing and
+CORS only. Verify real sign-in on a test environment before releasing.
+
 ## API usage
 
 - **Browse Postings** uses `GET /postings`.

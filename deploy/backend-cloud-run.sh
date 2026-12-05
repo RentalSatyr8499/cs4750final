@@ -37,4 +37,4 @@ gcloud run deploy "$service" --source="$work/source" --project="$project" \
 url=$(gcloud run services describe "$service" --project="$project" --region="$region" --format='value(status.url)')
 curl --fail --silent --show-error "$url/postings" | python3 -c 'import json, sys; rows = json.load(sys.stdin); assert isinstance(rows, list); print(f"Verified {len(rows)} postings")'
 echo "Backend URL: $url"
-echo "Next: cd frontend && VITE_API_BASE_URL=$url npm run build && cd .. && firebase deploy --only hosting"
+echo "Next, from the repo root: VITE_API_BASE_URL=$url firebase deploy --only hosting"

@@ -134,6 +134,9 @@ def main():
             "PUT", f"/students/{user_id}", profile_data
         )
 
+        print("DEBUG PUT status:", status)
+        print("DEBUG PUT response:", updated)
+
         test("PUT /students/{id} updates profile", status == 200)
 
         status, data = request("GET", f"/students/{user_id}")
@@ -282,6 +285,10 @@ def main():
             status, applications = request(
                 "GET", f"/users/{user_id}/applications"
             )
+
+            print("DEBUG user_id:", user_id)
+            print("DEBUG posting_id:", posting_id)
+            print("DEBUG applications:", applications)
 
             test("GET user applications returns 200", status == 200)
             test("GET user applications returns an array",

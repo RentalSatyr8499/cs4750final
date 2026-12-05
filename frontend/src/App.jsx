@@ -193,6 +193,7 @@ function LabDetail({ id }) {
 }
 
 const currentRoute = () => {
+    if (location.hash === '#login') return 'login';
     if (location.hash === '#labs') return 'labs';
     const lab = location.hash.match(/^#lab\/([1-9]\d*)$/);
     return lab ? lab[1] : 'browse';
@@ -214,13 +215,15 @@ export default function App() {
     const signIn = next => {
         saveSession(next);
         setSession(next);
+        if (location.hash === '#login') location.hash = '#browse';
     };
     const signOut = () => {
         clearSession();
         setSession(null);
-        location.hash = '';
+        location.hash = '#login';
     };
     const user = session?.user;
+    const showLogin = !user || route === 'login';
 
     return <>
         <a className="skip-link" href="#main-content" onClick={event => {
@@ -235,7 +238,7 @@ export default function App() {
                 </a>
                 {user && <nav aria-label="Primary">
                     <a href="#browse" aria-current={browse ? 'page' : undefined}>Browse Postings</a>
-                    <a href="#labs" aria-current={!browse ? 'page' : undefined}>Research Labs</a>
+                    <a href="#labs" aria-current={!browse && !showLogin ? 'page' : undefined}>Research Labs</a>
                 </nav>}
                 {user && <div className="account">
                     <span>{user.user_name || user.email}</span>
@@ -244,11 +247,11 @@ export default function App() {
             </div>
         </header>
         <main id="main-content" className="wrap main" tabIndex={-1}>
-            {user ? <>
+            {showLogin ? <Login onSignIn={signIn} /> : <>
                 <Browse hidden={!browse} />
                 {route === 'labs' && <Labs />}
                 {!browse && route !== 'labs' && <LabDetail key={route} id={route} />}
-            </> : <Login onSignIn={signIn} />}
+            </>}
         </main>
     </>;
 }

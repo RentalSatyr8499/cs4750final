@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import App from './App.jsx';
-import { getLab, getPostings } from '../api.js';
+import { getLab, getPostings, login } from '../api.js';
 
 import { saveSession } from './session.js';
 
@@ -13,6 +13,25 @@ afterEach(() => {
     vi.clearAllMocks();
     localStorage.clear();
     history.replaceState(null, '', location.pathname);
+});
+
+test('opens the login link with a saved session and returns to browsing after sign-in', async () => {
+    history.replaceState(null, '', '#login');
+    const email = 'other@virginia.edu';
+    const password = 'TestPassword123!';
+    login.mockResolvedValueOnce({ user: { id: 2, email } });
+    getPostings.mockResolvedValue([]);
+    render(<App />);
+
+    expect(screen.getByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
+    expect(getPostings).not.toHaveBeenCalled();
+    await userEvent.type(screen.getByLabelText('Email'), email);
+    await userEvent.type(screen.getByLabelText('Password'), password);
+    await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+
+    expect(await screen.findByText(/No postings found/)).toBeInTheDocument();
+    expect(login).toHaveBeenCalledWith(email, password);
+    expect(location.hash).toBe('#browse');
 });
 
 test('shows loading while the request is pending', () => {

@@ -9,6 +9,7 @@ from mysql.connector import Error
 from .database import connect_db, execute, fetch_all, fetch_one
 
 router = APIRouter()
+login_router = APIRouter()
 
 PASSWORD_ITERATIONS = 600000
 
@@ -102,7 +103,7 @@ def get_user(user_id: int):
     return public_user(user)
 
 
-@router.post("/login")
+@login_router.post("/login")
 def login(data: dict = Body(...)):
     email = data.get("email", data.get("user_email"))
     password = data.get("password")
@@ -213,6 +214,14 @@ def create_user(data: dict = Body(...)):
     finally:
         cursor.close()
         connection.close()
+
+
+def create_student(data: dict = Body(...)):
+    return create_user({
+        "email": data.get("email", data.get("user_email")),
+        "password": data.get("password"),
+        "user_name": data.get("user_name"),
+    })
 
 
 @router.get("/students/{user_id}")

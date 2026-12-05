@@ -14,18 +14,29 @@ by default. If the backend is running at another address, set
 `BACKEND_PROXY_TARGET` in the shell before starting Vite. Open the URL that
 Vite prints.
 
-## Deployment
+## Firebase deployment
+
+Run these commands from the repository root in Cloud Shell. Firebase Hosting
+forwards `/api/*` to `research-board-api` in `us-east4`. The Cloud Run database
+user needs read access for browsing and login, plus `INSERT` on `Users` and
+`Student` for signup.
+
+Build and deploy Hosting from the repository root:
 
 ```bash
-npm run build
+bash deploy/backend-cloud-run.sh
+npm --prefix frontend ci
+VITE_API_BASE_URL= npm --prefix frontend run build
+firebase deploy --only hosting --project cs4750-final
 ```
 
-Serve `dist/` from your web host. Configure that host to forward `/api`
-requests to FastAPI, stripping the `/api` prefix.
+Check that `https://cs4750-final.web.app/api/health` returns `{"status":"ok"}`.
+Then open `https://cs4750-final.web.app/#login` and use **Create an account**
+to test signup and login. Accounts seeded with plaintext passwords need a
+password reset before they can sign in.
 
-For an API on a separate origin, set `VITE_API_BASE_URL` before building and
-configure CORS on the API server for the frontend origin. The frontend build
-contains only public configuration.
+For another web host, serve `dist/` and either set `VITE_API_BASE_URL` or
+forward `/api` requests to FastAPI with the `/api` prefix stripped.
 
 ## API usage
 

@@ -48,6 +48,6 @@ test('explains an HTML response from a missing or misconfigured API', async () =
         json: async () => { throw new SyntaxError('Unexpected token <'); }
     }));
     await expect(getPostings()).rejects.toThrow(
-        'The postings service did not return JSON. Check that the backend is running and the API URL is configured correctly.'
+        'The API did not return JSON for /postings. Check the API URL and Hosting configuration.'
     );
 });

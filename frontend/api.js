@@ -32,7 +32,7 @@ async function request(endpoint, options = {}) {
         return await response.json();
     } catch (error) {
         if (error instanceof SyntaxError) {
-            throw new Error("The postings service did not return JSON. Check that the backend is running and the API URL is configured correctly.");
+            throw new Error(`The API did not return JSON for ${endpoint.split("?")[0]}. Check the API URL and Hosting configuration.`);
         }
         throw error;
     }

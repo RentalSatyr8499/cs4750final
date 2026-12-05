@@ -1,0 +1,20 @@
+Requirement already satisfied: fastapi in /u/xaq7pj/.conda/envs/api/lib/python3.12/site-packages (from -r /u/xaq7pj/deployment-test/cs4750final/deploy/requirements.txt (line 1)) (0.165.1)
+Requirement already satisfied: uvicorn in /u/xaq7pj/.conda/envs/api/lib/python3.12/site-packages (from -r /u/xaq7pj/deployment-test/cs4750final/deploy/requirements.txt (line 2)) (0.55.0)
+Collecting mysql-connector-python (from -r /u/xaq7pj/deployment-test/cs4750final/deploy/requirements.txt (line 3))
+  Downloading mysql_connector_python-26.10.0-cp312-cp312-manylinux_2_28_x86_64.whl.metadata (11 kB)
+Requirement already satisfied: starlette>=1.6.0 in /u/xaq7pj/.conda/envs/api/lib/python3.12/site-packages (from fastapi->-r /u/xaq7pj/deployment-test/cs4750final/deploy/requirements.txt (line 1)) (1.10.0)
+Requirement already satisfied: anyio>=4.1.0 in /u/xaq7pj/.conda/envs/api/lib/python3.12/site-packages (from fastapi->-r /u/xaq7pj/deployment-test/cs4750final/deploy/requirements.txt (line 1)) (4.16.0)
+Requirement already satisfied: pydantic>=2.9.0 in /u/xaq7pj/.conda/envs/api/lib/python3.12/site-packages (from fastapi->-r /u/xaq7pj/deployment-test/cs4750final/deploy/requirements.txt (line 1)) (2.14.4)
+Requirement already satisfied: typing-extensions>=4.8.0 in /u/xaq7pj/.conda/envs/api/lib/python3.12/site-packages (from fastapi->-r /u/xaq7pj/deployment-test/cs4750final/deploy/requirements.txt (line 1)) (4.16.0)
+Requirement already satisfied: typing-inspection>=0.4.2 in /u/xaq7pj/.conda/envs/api/lib/python3.12/site-packages (from fastapi->-r /u/xaq7pj/deployment-test/cs4750final/deploy/requirements.txt (line 1)) (0.4.5)
+Requirement already satisfied: annotated-doc>=0.0.2 in /u/xaq7pj/.conda/envs/api/lib/python3.12/site-packages (from fastapi->-r /u/xaq7pj/deployment-test/cs4750final/deploy/requirements.txt (line 1)) (0.0.7)
+Requirement already satisfied: opentelemetry-api>=1.44.0 in /u/xaq7pj/.conda/envs/api/lib/python3.12/site-packages (from fastapi->-r /u/xaq7pj/deployment-test/cs4750final/deploy/requirements.txt (line 1)) (1.46.1)
+Requirement already satisfied: click>=7.0 in /u/xaq7pj/.conda/envs/api/lib/python3.12/site-packages (from uvicorn->-r /u/xaq7pj/deployment-test/cs4750final/deploy/requirements.txt (line 2)) (8.5.1)
+Requirement already satisfied: h11>=0.8 in /u/xaq7pj/.conda/envs/api/lib/python3.12/site-packages (from uvicorn->-r /u/xaq7pj/deployment-test/cs4750final/deploy/requirements.txt (line 2)) (0.16.0)
+Requirement already satisfied: idna>=2.8 in /u/xaq7pj/.conda/envs/api/lib/python3.12/site-packages (from anyio>=4.1.0->fastapi->-r /u/xaq7pj/deployment-test/cs4750final/deploy/requirements.txt (line 1)) (3.21)
+Requirement already satisfied: annotated-types>=0.6.0 in /u/xaq7pj/.conda/envs/api/lib/python3.12/site-packages (from pydantic>=2.9.0->fastapi->-r /u/xaq7pj/deployment-test/cs4750final/deploy/requirements.txt (line 1)) (0.8.0)
+Requirement already satisfied: pydantic-core==2.50.5 in /u/xaq7pj/.conda/envs/api/lib/python3.12/site-packages (from pydantic>=2.9.0->fastapi->-r /u/xaq7pj/deployment-test/cs4750final/deploy/requirements.txt (line 1)) (2.50.5)
+Downloading mysql_connector_python-26.10.0-cp312-cp312-manylinux_2_28_x86_64.whl (21.5 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 21.5/21.5 MB 59.7 MB/s  0:00:00
+Installing collected packages: mysql-connector-python
+Successfully installed mysql-connector-python-26.10.0

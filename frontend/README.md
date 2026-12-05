@@ -16,24 +16,22 @@ Vite prints.
 
 ## Firebase deployment
 
-Run these commands from the repository root in Cloud Shell. Firebase Hosting
-forwards `/api/*` to `research-board-api` in `us-east4`. The Cloud Run database
-user needs read access for browsing and login, plus `INSERT` on `Users` and
-`Student` for signup.
-
-Build and deploy Hosting from the repository root:
+Run this command from the repository root in Cloud Shell:
 
 ```bash
-bash deploy/backend-cloud-run.sh
-npm --prefix frontend ci
-VITE_API_BASE_URL= npm --prefix frontend run build
-firebase deploy --only hosting --project cs4750-final
+bash deploy/firebase-hosting.sh
 ```
 
-Check that `https://cs4750-final.web.app/api/health` returns `{"status":"ok"}`.
-Then open `https://cs4750-final.web.app/#login` and use **Create an account**
-to test signup and login. Accounts seeded with plaintext passwords need a
-password reset before they can sign in.
+The script reads the URL of the existing `research-board-api` service in the
+`cs4750-final` Google Cloud project. It builds the frontend with that API URL
+and deploys the static files to the `cs4750-final-45123` Firebase project. Set
+`VITE_API_BASE_URL` before running the script to use a different API URL.
+
+Open `https://cs4750-final-45123.web.app/#login` and use **Create an account**
+to test signup and login. The Cloud Run database account needs `SELECT` and
+`INSERT` on `Users` plus `INSERT` on `Student` for those two operations.
+Accounts seeded with plaintext passwords need a password reset before they
+can sign in.
 
 For another web host, serve `dist/` and either set `VITE_API_BASE_URL` or
 forward `/api` requests to FastAPI with the `/api` prefix stripped.

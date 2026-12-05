@@ -7,6 +7,8 @@ app = FastAPI()
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
+        "https://cs4750-final.web.app",
+        "https://cs4750-final.firebaseapp.com",
         "https://cs4750-final-45123.web.app",
         "https://cs4750-final-45123.firebaseapp.com",
     ],

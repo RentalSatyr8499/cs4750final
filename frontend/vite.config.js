@@ -5,6 +5,7 @@ export default defineConfig({
     plugins: [react()],
     base: './',
     server: {
+        allowedHosts: ['.cloudshell.dev'],
         proxy: {
             '^/api(?:/|$)': {
                 target: process.env.BACKEND_PROXY_TARGET || 'http://127.0.0.1:8000',

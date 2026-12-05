@@ -19,14 +19,6 @@ DB_NAME = os.getenv("DB_NAME", "research_board")
 DB_USER = os.getenv("DB_USER")
 DB_PASSWORD = os.getenv("DB_PASSWORD")
 
-app = FastAPI()
-
-DB_HOST = os.getenv("DB_HOST", "127.0.0.1")
-DB_PORT = int(os.getenv("DB_PORT", "9470"))
-DB_NAME = os.getenv("DB_NAME", "research_board")
-DB_USER = os.getenv("DB_USER")
-DB_PASSWORD = os.getenv("DB_PASSWORD")
-
 
 def connect_db():
     if not DB_USER or not DB_PASSWORD:

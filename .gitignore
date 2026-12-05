@@ -1,2 +1,3 @@
 deploy/server.pid
 deploy/server.log
+.env

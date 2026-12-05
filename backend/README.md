@@ -9,7 +9,8 @@ are loaded from environment variables (or `.env`): `DB_HOST`, `DB_PORT`,
 
 ### `main.py`
 
-Creates the FastAPI app and registers the domain routers.
+Creates the FastAPI app and registers the domain routers at both their original
+paths and `/api`-prefixed paths for same-origin frontend requests.
 
 - `home()` — `GET /`; backend status message.
 - `health()` — `GET /health`; health-check status.

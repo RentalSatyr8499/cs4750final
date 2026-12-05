@@ -17,3 +17,7 @@ def health():
 app.include_router(users.router)
 app.include_router(research.router)
 app.include_router(applications.router)
+
+app.include_router(users.router, prefix="/api")
+app.include_router(research.router, prefix="/api")
+app.include_router(applications.router, prefix="/api")

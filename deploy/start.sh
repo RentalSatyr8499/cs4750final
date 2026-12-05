@@ -25,6 +25,27 @@ trap cleanup EXIT INT TERM
 echo "Starting deployment..."
 
 # -------------------------------------------------------------------
+# Required tools
+# -------------------------------------------------------------------
+
+echo "Checking required tools..."
+
+if ! command -v python3 >/dev/null 2>&1; then
+    echo "ERROR: python3 is not installed."
+    exit 1
+fi
+
+if ! command -v node >/dev/null 2>&1; then
+    echo "ERROR: Node.js is not installed."
+    exit 1
+fi
+
+if ! command -v npm >/dev/null 2>&1; then
+    echo "ERROR: npm is not installed."
+    exit 1
+fi
+
+# -------------------------------------------------------------------
 # Python environment
 # -------------------------------------------------------------------
 
@@ -38,7 +59,26 @@ fi
 source "$VENV/bin/activate"
 
 echo "Installing/checking Python dependencies..."
-pip install -q -r backend/requirements.txt
+if ! "$VENV/bin/python" -m pip install -q -r backend/requirements.txt; then
+    echo "ERROR: Could not install backend Python dependencies."
+    exit 1
+fi
+
+# -------------------------------------------------------------------
+# Frontend build
+# -------------------------------------------------------------------
+
+echo "Installing frontend dependencies and building React app..."
+
+if [ ! -f frontend/package-lock.json ]; then
+    echo "ERROR: frontend/package-lock.json is required for npm ci."
+    exit 1
+fi
+
+if ! (cd frontend && npm ci && npm run build); then
+    echo "ERROR: Frontend dependency installation or build failed."
+    exit 1
+fi
 
 # -------------------------------------------------------------------
 # Cloud SQL Auth Proxy
@@ -102,11 +142,11 @@ echo "Starting FastAPI backend..."
 echo ""
 echo "========================================"
 echo "Backend is running!"
-echo "API: http://127.0.0.1:8000"
+echo "App and API: http://localhost:8000"
 echo "Proxy: 127.0.0.1:9470"
 echo "========================================"
 echo ""
 
 "$VENV/bin/uvicorn" backend.main:app \
-    --host 127.0.0.1 \
+    --host 0.0.0.0 \
     --port 8000

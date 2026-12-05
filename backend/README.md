@@ -12,8 +12,15 @@ are loaded from environment variables (or `.env`): `DB_HOST`, `DB_PORT`,
 Creates the FastAPI app and registers the domain routers at both their original
 paths and `/api`-prefixed paths for same-origin frontend requests.
 
-- `home()` — `GET /`; backend status message.
+- `home()` — `GET /`; serves the built React frontend, or returns a setup error
+  when `frontend/dist/index.html` is missing.
 - `health()` — `GET /health`; health-check status.
+- Frontend routes serve the built `index.html` for client-side navigation.
+  Existing static files are served directly, while unknown API paths return 404.
+
+Build the frontend with `npm ci` and `npm run build` from `frontend/`. The
+deployment script performs this build before starting FastAPI, which serves
+both the frontend and API from port 8000.
 
 ### `database.py`
 

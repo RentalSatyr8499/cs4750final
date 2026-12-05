@@ -2,10 +2,18 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-project=cs4750-final
-region=us-east4
+project=${PROJECT_ID:-cs4750-final}
+region=${REGION:-us-east4}
 service=research-board-browse
-instance="$project:$region:cs4750-instance"
+instance=${CLOUD_SQL_INSTANCE:-$project:$region:cs4750-instance}
+database=${DB_NAME:-research_board}
+: "${RUNTIME_SERVICE_ACCOUNT:?Set the dedicated Google runtime service account}"
+: "${DB_USER_SECRET:?Set the database service username secret}"
+: "${DB_PASSWORD_SECRET:?Set the database service password secret}"
+
+# Check the username without printing it. Never upload a root credential.
+gcloud secrets versions access latest --secret="$DB_USER_SECRET" --project="$project" |
+    python3 -c 'import sys; user = sys.stdin.read().strip(); sys.exit(0 if user and user.casefold() != "root" else "Configure a restricted database service user instead of root.")'
 
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
@@ -21,25 +29,12 @@ COPY backend backend
 CMD ["sh", "-c", "exec python -m uvicorn backend.browse:app --host 0.0.0.0 --port ${PORT:-8080}"]
 DOCKER
 
-# Use the same database login as the working local server. Keep it outside the build context.
-.venv/bin/python - "$work/runtime.yaml" "$instance" <<'PYTHON'
-import json
-import sys
-from dotenv import dotenv_values
-
-settings = dotenv_values(".env")
-if not all(settings.get(key) for key in ("DB_USER", "DB_PASSWORD")):
-    sys.exit("Set DB_USER and DB_PASSWORD in the repo root .env first.")
-with open(sys.argv[1], "w", encoding="utf-8") as output:
-    for key in ("DB_NAME", "DB_USER", "DB_PASSWORD"):
-        if settings.get(key):
-            print(f"{key}: {json.dumps(settings[key])}", file=output)
-    print(f"DB_SOCKET: /cloudsql/{sys.argv[2]}", file=output)
-PYTHON
-
 gcloud run deploy "$service" --source="$work/source" --project="$project" \
     --region="$region" --execution-environment=gen2 --add-cloudsql-instances="$instance" \
-    --env-vars-file="$work/runtime.yaml" --allow-unauthenticated
+    --service-account="$RUNTIME_SERVICE_ACCOUNT" \
+    --update-env-vars="DB_NAME=$database,DB_SOCKET=/cloudsql/$instance" \
+    --update-secrets="DB_USER=$DB_USER_SECRET:latest,DB_PASSWORD=$DB_PASSWORD_SECRET:latest" \
+    --max-instances=2 --allow-unauthenticated --quiet
 
 url=$(gcloud run services describe "$service" --project="$project" --region="$region" --format='value(status.url)')
 curl --fail --silent --show-error "$url/postings" | python3 -c 'import json, sys; rows = json.load(sys.stdin); assert isinstance(rows, list); print(f"Verified {len(rows)} postings")'

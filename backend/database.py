@@ -22,6 +22,12 @@ def connect_db():
             detail="Database credentials are not configured."
         )
 
+    if DB_USER.strip().casefold() == "root":
+        raise HTTPException(
+            status_code=503,
+            detail="Configure a restricted database service user instead of root."
+        )
+
     try:
         return mysql.connector.connect(
             **({"unix_socket": DB_SOCKET} if DB_SOCKET else {"host": DB_HOST, "port": DB_PORT}),

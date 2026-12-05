@@ -12,6 +12,7 @@ DB_PORT = int(os.getenv("DB_PORT", "9470"))
 DB_NAME = os.getenv("DB_NAME", "research_board")
 DB_USER = os.getenv("DB_USER")
 DB_PASSWORD = os.getenv("DB_PASSWORD")
+DB_UNIX_SOCKET = os.getenv("DB_UNIX_SOCKET", "")
 
 
 def connect_db():
@@ -22,14 +23,17 @@ def connect_db():
         )
 
     try:
-        return mysql.connector.connect(
-            host=DB_HOST,
-            port=DB_PORT,
-            database=DB_NAME,
-            user=DB_USER,
-            password=DB_PASSWORD,
-            connection_timeout=5
-        )
+        options = {
+            "database": DB_NAME,
+            "user": DB_USER,
+            "password": DB_PASSWORD,
+            "connection_timeout": 5
+        }
+        if DB_UNIX_SOCKET:
+            options["unix_socket"] = DB_UNIX_SOCKET
+        else:
+            options.update(host=DB_HOST, port=DB_PORT)
+        return mysql.connector.connect(**options)
     except Error:
         raise HTTPException(
             status_code=503,

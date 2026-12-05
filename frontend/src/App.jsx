@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { getLab, getLabs, getPostings } from '../api.js';
+import { getLab, getLabs, getPosting, getPostings } from '../api.js';
 
 const initialFilters = { query: '', department: '', topic: '', term: '', compensation: '', sort: 'deadline' };
 const filterLabels = { department: 'Department', topic: 'Research topic', term: 'Term', compensation: 'Compensation' };
@@ -66,27 +66,49 @@ function PageHeading({ title, children }) {
     return <header className="page-header"><h1>{title}</h1>{children && <p>{children}</p>}</header>;
 }
 
-function PostingDetails({ posting }) {
+function PostingDetails({ posting, fullPage = false }) {
+    const Heading = fullPage ? 'h1' : 'h2';
+    const SectionHeading = fullPage ? 'h2' : 'h3';
+    const postingId = posting.post_id ?? posting.posting_id ?? posting.id;
     const deadline = formatDate(posting.deadline);
     const labId = posting.lab_id;
     const description = typeof posting.description === 'string' && posting.description.trim();
     const prerequisites = typeof posting.prerequisites === 'string' && posting.prerequisites.trim();
-    return <article className="surface posting-detail" aria-label="Posting preview">
-        <h2>{posting.title}</h2>
+    return <article className="surface posting-detail" aria-label={fullPage ? 'Posting details' : 'Posting preview'}>
+        <Heading>{posting.title}</Heading>
         <p className="detail-meta">
             {labId ? <a href={'#lab/' + labId}>{posting.lab_name || 'Lab details'}</a> : posting.lab_name}
             {posting.department && <span>{posting.department}</span>}
             {posting.owner_name && <span>{posting.owner_name}</span>}
         </p>
         <div className="badges">
+            {posting.post_status === 'inactive' && <span className="badge">Posting is closed</span>}
             {posting.term && <span className="badge">{posting.term}</span>}
             {posting.compensation && <span className="badge compensation">{posting.compensation}</span>}
             {posting.weekly_hours != null && <span className="badge">{posting.weekly_hours} hrs/week</span>}
             {deadline && <span className="badge">Deadline {deadline}</span>}
         </div>
-        {description && <section><h3>About the Project</h3><p>{posting.description}</p></section>}
-        {prerequisites && <section><h3>Prerequisites</h3><p>{posting.prerequisites}</p></section>}
+        {description && <section><SectionHeading>About the Project</SectionHeading><p>{posting.description}</p></section>}
+        {prerequisites && <section><SectionHeading>Prerequisites</SectionHeading><p>{posting.prerequisites}</p></section>}
+        {!fullPage && /^[1-9]\d*$/.test(String(postingId)) && <section>
+            <a className="button" href={'#posting/' + postingId}>View posting details</a>
+        </section>}
     </article>;
+}
+
+function PostingPage({ id }) {
+    const [load] = useState(() => async () => {
+        const posting = await getPosting(id);
+        if (typeof posting?.title !== 'string' || !posting.title.trim()) {
+            throw new Error('The server returned an unexpected posting format.');
+        }
+        return posting;
+    });
+    const request = useRequest(load);
+    return <section>
+        <div className="back-links"><a href="#browse">← Browse Postings</a></div>
+        {request.data ? <PostingDetails posting={request.data} fullPage /> : <Status request={request} item="posting details" />}
+    </section>;
 }
 
 function Browse({ hidden }) {
@@ -192,6 +214,8 @@ function LabDetail({ id }) {
 
 const currentRoute = () => {
     if (location.hash === '#labs') return 'labs';
+    const posting = location.hash.match(/^#posting\/([1-9]\d*)$/);
+    if (posting) return 'posting/' + posting[1];
     const lab = location.hash.match(/^#lab\/([1-9]\d*)$/);
     return lab ? lab[1] : 'browse';
 };
@@ -207,6 +231,7 @@ export default function App() {
         return () => window.removeEventListener('hashchange', handleHash);
     }, []);
     const browse = route === 'browse';
+    const postingPage = route.startsWith('posting/');
 
     return <>
         <a className="skip-link" href="#main-content" onClick={event => {
@@ -220,15 +245,16 @@ export default function App() {
                     <span>UVA Research Board<small>CS 4750 Research Opportunity Finder Project</small></span>
                 </a>
                 <nav aria-label="Primary">
-                    <a href="#browse" aria-current={browse ? 'page' : undefined}>Browse Postings</a>
-                    <a href="#labs" aria-current={!browse ? 'page' : undefined}>Research Labs</a>
+                    <a href="#browse" aria-current={browse || postingPage ? 'page' : undefined}>Browse Postings</a>
+                    <a href="#labs" aria-current={!browse && !postingPage ? 'page' : undefined}>Research Labs</a>
                 </nav>
             </div>
         </header>
         <main id="main-content" className="wrap main" tabIndex={-1}>
             <Browse hidden={!browse} />
             {route === 'labs' && <Labs />}
-            {!browse && route !== 'labs' && <LabDetail key={route} id={route} />}
+            {postingPage && <PostingPage key={route} id={route.slice('posting/'.length)} />}
+            {!browse && route !== 'labs' && !postingPage && <LabDetail key={route} id={route} />}
         </main>
     </>;
 }

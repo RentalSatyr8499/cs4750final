@@ -1,6 +1,14 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { getPostings } from '../api.js';
+import { getPosting, getPostings } from '../api.js';
 afterEach(() => vi.unstubAllGlobals());
+
+test('loads posting details through the same API configuration as browsing', async () => {
+    const posting = { id: 12, title: 'Research assistant' };
+    const fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => posting });
+    vi.stubGlobal('fetch', fetch);
+    await expect(getPosting('12')).resolves.toEqual(posting);
+    expect(fetch.mock.calls[0][0]).toBe('./api/postings/12');
+});
 
 test('uses a same-origin deployment-relative API URL by default', async () => {
     const fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => [] });

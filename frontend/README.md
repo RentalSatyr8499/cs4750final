@@ -30,6 +30,8 @@ contains only public configuration.
 ## API usage
 
 - **Browse Postings** uses `GET /postings`.
+- **Posting details** uses `GET /postings/{id}` at `#posting/{id}`. Links
+  can be opened directly or shared; returning to Browse preserves filters.
 - **Research Labs** uses `GET /labs` and `GET /labs/{lab_id}`.
 
 Search, filters and sorting operate on the returned posting data. The frontend

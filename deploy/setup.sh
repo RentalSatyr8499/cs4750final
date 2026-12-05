@@ -1,4 +1,3 @@
-```bash
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -26,4 +25,3 @@ echo ""
 echo "Setup complete!"
 echo "Activate with: source .venv/bin/activate"
 echo "Run deployment with: bash deploy/start.sh"
-```

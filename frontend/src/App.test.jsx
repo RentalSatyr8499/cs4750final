@@ -1,10 +1,12 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { expect, test, vi } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
 import App from './App.jsx';
-import { getPostings } from '../api.js';
+import { getLab, getPostings } from '../api.js';
 
-vi.mock('../api.js', () => ({ getPostings: vi.fn() }));
+vi.mock('../api.js', () => ({ getLab: vi.fn(), getPostings: vi.fn() }));
+
+afterEach(() => history.replaceState(null, '', location.pathname));
 
 test('shows loading while the request is pending', () => {
     getPostings.mockReturnValue(new Promise(() => {}));
@@ -64,4 +66,34 @@ test('provides a keyboard shortcut past the masthead to the main content', () =>
     render(<App />);
     expect(screen.getByRole('link', { name: 'Skip to main content' })).toHaveAttribute('href', '#main-content');
     expect(screen.getByRole('main')).toHaveAttribute('id', 'main-content');
+});
+
+test('filters live postings and keeps the selected preview in sync', async () => {
+    getPostings.mockResolvedValue([
+        { id: 1, title: 'Research assistant', department: 'Computer Science' },
+        { id: 2, title: 'Data assistant', department: 'Data Science', description: 'Audit clinical datasets.' }
+    ]);
+    render(<App />);
+    await screen.findByRole('heading', { name: 'Research assistant' });
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Department' }), 'Data Science');
+    expect(screen.getByRole('status')).toHaveTextContent('1 opportunity');
+    expect(screen.getByRole('heading', { name: 'Data assistant' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Research assistant' })).not.toBeInTheDocument();
+});
+
+test('loads linked lab details from the API and keeps the posting filter', async () => {
+    getPostings.mockResolvedValue([
+        { id: 1, title: 'Research assistant', lab_id: 7, lab_name: 'Imaging Lab' },
+        { id: 2, title: 'Data assistant' }
+    ]);
+    getLab.mockResolvedValue({ name: 'Imaging Lab', location: 'Rice Hall', website: 'javascript:alert(1)' });
+    render(<App />);
+    await screen.findByRole('link', { name: 'Imaging Lab' });
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Search', exact: true }), 'imaging');
+    await userEvent.click(screen.getByRole('link', { name: 'Imaging Lab' }));
+    expect(await screen.findByRole('heading', { name: 'Imaging Lab' })).toBeInTheDocument();
+    expect(getLab).toHaveBeenCalledWith('7');
+    expect(screen.queryByRole('link', { name: 'Visit Lab Website' })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('link', { name: '← Browse Postings' }));
+    expect(await screen.findByRole('searchbox', { name: 'Search', exact: true })).toHaveValue('imaging');
 });

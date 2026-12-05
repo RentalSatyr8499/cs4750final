@@ -1,58 +1,29 @@
 Frontend: React + Vite
 ======================
-Requires Node 22.12+ (22.x), or Node 24+ and npm.
 
 From the frontend directory:
-  npm install
+
+  npm ci
   npm test
   npm run dev
 
-Open the URL printed by Vite (normally http://localhost:5173/).
-The old postings.html and Python source-file server are replaced by Vite.
+Start the FastAPI backend separately using the deployment instructions. The
+Vite development server forwards ./api requests to http://127.0.0.1:8000
+by default. Set BACKEND_PROXY_TARGET in the shell before starting Vite if the
+backend is running at another address. Open the URL that Vite prints.
 
-API configuration
------------------
-Copy .env.example to .env.local to use the existing localhost:5000 API
-assumption during development. The backend is not implemented here.
-Without an override, API requests use ./api relative to the page URL.
+Deployment
+----------
 
-Before a portal build, set VITE_API_BASE_URL to the actual deployed backend
-base URL, then run npm run build. Environment changes require rebuilding.
-Use a same-origin API when possible. A different origin requires backend
-CORS configuration. No credentials or secrets belong in VITE_ variables.
-
-The current GET /postings contract is a JSON array with a nonempty title
-string per posting; description is optional. Confirm this with the backend
-team. The existing helper's REST routes are assumptions, not evidence that
-the portal PHP backend implements them. PHP endpoints may require changes
-in api.js once agreed. Do not deploy pointing to localhost.
-
-Tests
------
-npm test runs Vitest + React Testing Library in jsdom.
-npm run test:watch keeps tests running during development.
-Write a failing behavior test, implement the behavior, then rerun tests.
-Tests cover loading, populated, empty, malformed and error responses,
-retry, safe text rendering, and deployment-relative API requests.
-
-Build and portal deployment
----------------------------
-  npm test
   npm run build
-  npm run preview
 
-Vite generates dist/index.html and dist/assets/. Relative asset paths allow
-hosting in a public_html subfolder without assuming a computing ID.
-Upload the CONTENTS of dist/ to an app folder inside existing public_html,
-for example public_html/cs4750/. Open:
-  https://www.cs.virginia.edu/~YOUR_ID/cs4750/
+Serve dist/ from your web host. Configure that host to forward ./api requests
+to FastAPI, stripping the api prefix. For an API on a separate origin, set
+VITE_API_BASE_URL before building and configure CORS on the API server for the
+frontend origin. The frontend build contains only public configuration.
 
-Build locally; Node is not required to serve the generated static files.
-Cloning React source alone into public_html does not build the application.
-Keep the source checkout outside public_html; publish only dist contents.
-No routes beyond the landing page are implemented. Future client routes
-must account for static hosting (e.g. hash routing without server rewrites).
-A frontend shell can load without a backend, but postings cannot.
+Browse Postings uses GET /postings. Research Labs uses GET /labs and
+GET /labs/{lab_id}. Search, filters and sorting operate on the returned
+posting data. The frontend uses hash navigation for static hosting.
 
-Course hosting instructions:
-https://www.cs.virginia.edu/~up3f/cs4750/supplement/php-deployment-CS.html
+Account and application screens need a signed-in identity from the backend.

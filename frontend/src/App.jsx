@@ -1,70 +1,234 @@
 import { useEffect, useState } from 'react';
-import { getPostings } from '../api.js';
+import { getLab, getLabs, getPostings } from '../api.js';
 
-function PostingCard({ posting }) {
-    return <li>
-        <h3>{posting.title}</h3>
-        {typeof posting.description === 'string' && posting.description.trim()
-            ? <p>{posting.description}</p> : null}
-    </li>;
-}
+const initialFilters = { query: '', department: '', topic: '', term: '', compensation: '', sort: 'deadline' };
+const filterLabels = { department: 'Department', topic: 'Research topic', term: 'Term', compensation: 'Compensation' };
+const formatDate = value => {
+    const date = /^\d{4}-\d{2}-\d{2}/.test(value ?? '') ? new Date(value.slice(0, 10) + 'T12:00:00') : null;
+    return date && !Number.isNaN(date.getTime())
+        ? new Intl.DateTimeFormat('en-US', { dateStyle: 'medium' }).format(date) : '';
+};
 
-export default function App() {
+function useRequest(load) {
     const [attempt, setAttempt] = useState(0);
-    const [state, setState] = useState({ loading: true, postings: [], error: null });
+    const [state, setState] = useState({ loading: true, data: null, error: null });
 
     useEffect(() => {
         let active = true;
-        setState({ loading: true, postings: [], error: null });
-        async function load() {
+        setState({ loading: true, data: null, error: null });
+        async function run() {
             try {
-                const postings = await getPostings();
-                if (!Array.isArray(postings) || postings.some(posting =>
-                    !posting || typeof posting.title !== 'string' || !posting.title.trim()
-                )) {
-                    throw new Error('The server returned an unexpected postings format.');
-                }
-                if (active) setState({ loading: false, postings, error: null });
+                const data = await load();
+                if (active) setState({ loading: false, data, error: null });
             } catch (error) {
-                if (active) setState({ loading: false, postings: [], error:
-                    error instanceof TypeError
-                        ? 'Cannot connect to the postings service. Please try again in a moment.'
-                        : `Unable to load postings. ${error.message}`
-                });
+                if (active) setState({ loading: false, data: null, error });
             }
         }
-        load();
+        run();
         return () => { active = false; };
-    }, [attempt]);
+    }, [load, attempt]);
 
-    const message = state.loading ? 'Loading postings…' : state.error || (
-        state.postings.length
-            ? `${state.postings.length} ${state.postings.length === 1 ? 'opportunity' : 'opportunities'}`
-            : 'No postings found. Check back soon.'
+    return { ...state, retry: () => setAttempt(value => value + 1) };
+}
+
+async function loadPostings() {
+    const postings = await getPostings();
+    if (!Array.isArray(postings) || postings.some(posting =>
+        !posting || typeof posting.title !== 'string' || !posting.title.trim()
+    )) {
+        throw new Error('The server returned an unexpected postings format.');
+    }
+    return postings;
+}
+
+async function loadLabs() {
+    const labs = await getLabs();
+    if (!Array.isArray(labs) || labs.some(lab => typeof lab?.name !== 'string' || !lab.name.trim())) {
+        throw new Error('The server returned an unexpected labs format.');
+    }
+    return labs;
+}
+
+function Status({ request, item, count }) {
+    let message = count;
+    if (request.loading) message = 'Loading ' + item + '.';
+    else if (request.error) message = request.error instanceof TypeError
+        ? 'Cannot connect to the ' + item + ' service. Please try again in a moment.'
+        : 'Unable to load ' + item + '. ' + request.error.message;
+
+    return <div className="result-line">
+        <p role="status">{message}</p>
+        {request.error && <button className="button" type="button" onClick={request.retry}>Try again</button>}
+    </div>;
+}
+
+function PageHeading({ title, children }) {
+    return <header className="page-header"><h1>{title}</h1>{children && <p>{children}</p>}</header>;
+}
+
+function PostingDetails({ posting }) {
+    const deadline = formatDate(posting.deadline);
+    const labId = posting.lab_id;
+    const description = typeof posting.description === 'string' && posting.description.trim();
+    const prerequisites = typeof posting.prerequisites === 'string' && posting.prerequisites.trim();
+    return <article className="surface posting-detail" aria-label="Posting preview">
+        <h2>{posting.title}</h2>
+        <p className="detail-meta">
+            {labId ? <a href={'#lab/' + labId}>{posting.lab_name || 'Lab details'}</a> : posting.lab_name}
+            {posting.department && <span>{posting.department}</span>}
+            {posting.owner_name && <span>{posting.owner_name}</span>}
+        </p>
+        <div className="badges">
+            {posting.term && <span className="badge">{posting.term}</span>}
+            {posting.compensation && <span className="badge compensation">{posting.compensation}</span>}
+            {posting.weekly_hours != null && <span className="badge">{posting.weekly_hours} hrs/week</span>}
+            {deadline && <span className="badge">Deadline {deadline}</span>}
+        </div>
+        {description && <section><h3>About the Project</h3><p>{posting.description}</p></section>}
+        {prerequisites && <section><h3>Prerequisites</h3><p>{posting.prerequisites}</p></section>}
+    </article>;
+}
+
+function Browse({ hidden }) {
+    const request = useRequest(loadPostings);
+    const [filters, setFilters] = useState(initialFilters);
+    const [selection, setSelection] = useState(null);
+    const postings = (request.data ?? []).filter(posting => posting.post_status !== 'inactive');
+    const query = filters.query.trim().toLowerCase();
+    const results = postings.filter(posting => {
+        const searchable = [posting.title, posting.lab_name, posting.department, posting.topic, posting.description]
+            .filter(Boolean).join(' ').toLowerCase();
+        return searchable.includes(query) && Object.keys(filterLabels).every(key => !filters[key] || filters[key] === posting[key]);
+    });
+    results.sort((a, b) => filters.sort === 'newest'
+        ? String(b.post_timestamp ?? '').localeCompare(String(a.post_timestamp ?? ''))
+        : String(a.deadline ?? '9999').localeCompare(String(b.deadline ?? '9999')));
+    const selected = results.includes(selection) ? selection : results[0];
+    const update = ({ target: { name, value } }) => setFilters(previous => ({ ...previous, [name]: value }));
+    const count = results.length ? results.length + (results.length === 1 ? ' opportunity' : ' opportunities')
+        : postings.length ? 'No postings match these filters.' : 'No postings found. Check back soon.';
+
+    return <section hidden={hidden} aria-label="Available opportunities">
+        <PageHeading title="Browse Research Postings">Explore research opportunities across UVA.</PageHeading>
+        <form className="filters surface" onSubmit={event => event.preventDefault()} onReset={() => setFilters(initialFilters)}>
+            <label className="search-field">Search<input name="query" value={filters.query} onChange={update} type="search" placeholder="Search postings or labs" /></label>
+            {Object.entries(filterLabels).map(([key, label]) => {
+                const choices = [...new Set(postings.map(posting => posting[key]).filter(Boolean))].sort();
+                return <label key={key}>{label}<select name={key} value={filters[key]} onChange={update}>
+                    <option value="">All</option>
+                    {choices.map(value => <option key={value} value={value}>{value}</option>)}
+                </select></label>;
+            })}
+            <label>Sort by<select name="sort" value={filters.sort} onChange={update}>
+                <option value="deadline">Deadline</option><option value="newest">Newest</option>
+            </select></label>
+            <button type="reset" className="text-button clear-filters">Clear filters</button>
+        </form>
+        <Status request={request} item="postings" count={count} />
+        <div className="browse-grid">
+            <ul className="posting-list" aria-label="Research postings" aria-busy={request.loading}>
+                {results.map((posting, index) => <li key={posting.post_id ?? posting.posting_id ?? posting.id ?? index}>
+                    <button type="button" className="posting-card surface" aria-pressed={posting === selected} onClick={() => setSelection(posting)}>
+                        <strong>{posting.title}</strong>
+                        {posting.lab_name && <small>{posting.lab_name}</small>}
+                        {formatDate(posting.deadline) && <small>Apply by {formatDate(posting.deadline)}</small>}
+                    </button>
+                </li>)}
+            </ul>
+            {selected && <PostingDetails posting={selected} />}
+        </div>
+    </section>;
+}
+
+function Labs() {
+    const request = useRequest(loadLabs);
+    const [query, setQuery] = useState('');
+    const results = (request.data ?? []).filter(lab =>
+        [lab.name, lab.department, lab.topic, lab.pi].filter(Boolean).join(' ').toLowerCase().includes(query.trim().toLowerCase())
     );
+    return <section>
+        <PageHeading title="Research Labs">Find labs by name, research topic, department, or faculty lead.</PageHeading>
+        <label className="lab-search">Search labs<input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Search by name or topic" /></label>
+        <Status request={request} item="labs" count={results.length ? results.length + (results.length === 1 ? ' lab' : ' labs') : 'No labs found.'} />
+        <ul className="lab-grid">
+            {results.map(lab => <li key={lab.lab_id ?? lab.id}><a className="surface lab-card" href={'#lab/' + (lab.lab_id ?? lab.id)}>
+                <strong>{lab.name}</strong>
+                {lab.department && <small>{lab.department}</small>}
+                {lab.topic && <small>{lab.topic}</small>}
+            </a></li>)}
+        </ul>
+    </section>;
+}
+
+function LabDetail({ id }) {
+    const [load] = useState(() => async () => {
+        const lab = await getLab(id);
+        if (typeof lab?.name !== 'string' || !lab.name.trim()) throw new Error('The server returned an unexpected lab format.');
+        return lab;
+    });
+    const request = useRequest(load);
+    const lab = request.data;
+    let website;
+    try {
+        const url = new URL(lab?.website);
+        if (['https:', 'http:'].includes(url.protocol)) website = url.href;
+    } catch { /* A missing or malformed link has no visible action. */ }
+
+    if (!lab) return <Status request={request} item="lab details" />;
+    const facts = [['Department', lab.department], ['Research topic', lab.topic], ['Faculty lead', lab.pi], ['Location', lab.location]];
+    return <section>
+        <div className="back-links"><a href="#browse">← Browse Postings</a><a href="#labs">All Research Labs</a></div>
+        <PageHeading title={lab.name}>{lab.department}</PageHeading>
+        <article className="surface posting-detail lab-detail">
+            <h2>Lab Information</h2>
+            <dl>{facts.filter(([, value]) => value).map(([label, value]) =>
+                <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
+            )}</dl>
+            {lab.description && <p>{lab.description}</p>}
+            {website && <a className="button" href={website}>Visit Lab Website</a>}
+        </article>
+    </section>;
+}
+
+const currentRoute = () => {
+    if (location.hash === '#labs') return 'labs';
+    const lab = location.hash.match(/^#lab\/([1-9]\d*)$/);
+    return lab ? lab[1] : 'browse';
+};
+
+export default function App() {
+    const [route, setRoute] = useState(currentRoute);
+    useEffect(() => {
+        const handleHash = () => {
+            setRoute(currentRoute());
+            document.getElementById('main-content')?.focus({ preventScroll: true });
+        };
+        window.addEventListener('hashchange', handleHash);
+        return () => window.removeEventListener('hashchange', handleHash);
+    }, []);
+    const browse = route === 'browse';
 
     return <>
-        <a className="skip-link" href="#main-content">Skip to main content</a>
-        <div className="utility-bar"><span>University of Virginia</span><span>CS 4750 · Database Systems</span></div>
-        <div className="masthead">
-            <div className="brand"><span>CS 4750 Research Opportunity Finder Project</span></div>
-            <span className="masthead-label">Discover your next opportunity</span>
-        </div>
-        <main id="main-content" tabIndex={-1}>
-            <header className="hero">
-                <p className="eyebrow">University of Virginia · CS 4750</p>
-                <h1>Research <em>opportunities</em></h1>
-                <p className="intro">Explore research openings and find your next opportunity to contribute.</p>
-            </header>
-            <section className="feed" aria-label="Available opportunities">
-                <h2>Explore openings</h2>
-                <p id="postings-status" role="status" aria-live="polite">{message}</p>
-                {state.error && <button type="button" onClick={() => setAttempt(value => value + 1)}>Try again</button>}
-                <ul aria-label="Research postings" aria-busy={state.loading}>
-                    {state.postings.map((posting, index) => <PostingCard key={posting.posting_id ?? posting.id ?? index} posting={posting} />)}
-                </ul>
-            </section>
-            <footer><span className="footer-title">Research Opportunity Finder</span><span>CS 4750 · Student course project</span></footer>
+        <a className="skip-link" href="#main-content" onClick={event => {
+            event.preventDefault();
+            document.getElementById('main-content').focus();
+        }}>Skip to main content</a>
+        <header className="site-header">
+            <div className="wrap navbar">
+                <a className="brand" href="#browse">
+                    <span className="brand-mark" aria-hidden="true">R</span>
+                    <span>UVA Research Board<small>CS 4750 Research Opportunity Finder Project</small></span>
+                </a>
+                <nav aria-label="Primary">
+                    <a href="#browse" aria-current={browse ? 'page' : undefined}>Browse Postings</a>
+                    <a href="#labs" aria-current={!browse ? 'page' : undefined}>Research Labs</a>
+                </nav>
+            </div>
+        </header>
+        <main id="main-content" className="wrap main" tabIndex={-1}>
+            <Browse hidden={!browse} />
+            {route === 'labs' && <Labs />}
+            {!browse && route !== 'labs' && <LabDetail key={route} id={route} />}
         </main>
     </>;
 }

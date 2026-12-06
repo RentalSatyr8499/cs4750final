@@ -5,6 +5,9 @@ import CreatePosting from './CreatePosting.jsx';
 import Login from './Login.jsx';
 import StudentProfile from './StudentProfile.jsx';
 import { clearSession, getSession, saveSession } from './session.js';
+import logo from './logo.png';
+import Loading from './Loading.jsx';
+import MyPostings from './MyPostings.jsx';
 
 const initialFilters = { query: '', department: '', topic: '', term: '', compensation: '', sort: 'deadline' };
 const filterLabels = { department: 'Department', topic: 'Research topic', term: 'Term', compensation: 'Compensation' };
@@ -55,9 +58,9 @@ async function loadLabs() {
 }
 
 function Status({ request, item, count }) {
+    if (request.loading) return <Loading label={'Loading ' + item} />;
     let message = count;
-    if (request.loading) message = 'Loading ' + item + '.';
-    else if (request.error) message = request.error instanceof TypeError
+    if (request.error) message = request.error instanceof TypeError
         ? 'Cannot connect to the ' + item + ' service. Please try again in a moment.'
         : 'Unable to load ' + item + '. ' + request.error.message;
 
@@ -241,6 +244,7 @@ function FacultyProfile({ id }) {
 const currentRoute = () => {
     if (location.hash === '#login') return 'login';
     if (location.hash === '#create-posting') return 'create-posting';
+    if (location.hash === '#my-postings') return 'my-postings';
     if (location.hash === '#student-profile') return 'student-profile';
     if (location.hash === '#labs') return 'labs';
     const detail = location.hash.match(/^#((?:lab|faculty)\/[1-9]\d*)$/);
@@ -260,6 +264,7 @@ export default function App() {
     }, []);
     const [feedVersion, setFeedVersion] = useState(0);
     const creating = route === 'create-posting';
+    const myPostings = route === 'my-postings';
     const browse = route === 'browse';
     const [detail, id] = route.split('/');
     const profile = route === 'student-profile';
@@ -291,13 +296,14 @@ export default function App() {
         <header className="site-header">
             <div className="wrap navbar">
                 <a className="brand" href="#browse">
-                    <span className="brand-mark" aria-hidden="true">R</span>
+                    <img className="brand-logo" src={logo} alt="" />
                     <span>UVA Research Board<small>CS 4750 Research Opportunity Finder Project</small></span>
                 </a>
                 {user && <nav aria-label="Primary">
                     <a href="#browse" aria-current={browse ? 'page' : undefined}>Browse Postings</a>
                     <a href="#labs" aria-current={(route === 'labs' || detail === 'lab') ? 'page' : undefined}>Research Labs</a>
                     {faculty && <a href="#create-posting" aria-current={creating ? 'page' : undefined}>Create Posting</a>}
+                    {faculty && <a href="#my-postings" aria-current={myPostings ? 'page' : undefined}>My Postings</a>}
                 </nav>}
                 {user && <div className="account">
                     <a href={faculty ? '#faculty/' + user.id : '#student-profile'}>
@@ -308,8 +314,9 @@ export default function App() {
             </div>
         </header>
         <main id="main-content" className="wrap main" tabIndex={-1}>
+            <div key={route} className="page-transition">
             {showLogin ? <Login onSignIn={signIn} /> : <>
-                <Browse key={feedVersion} hidden={!browse} session={session} />
+                {browse && <Browse key={feedVersion} session={session} />}
                 {route === 'labs' && <Labs />}
                 {detail === 'lab' && <LabDetail key={route} id={id} />}
                 {detail === 'faculty' && <FacultyProfile key={route} id={id} />}
@@ -319,7 +326,11 @@ export default function App() {
                 {profile && (user.role === 'student'
                     ? <StudentProfile />
                     : <p role="alert">Student accounts only.</p>)}
+                {myPostings && (faculty
+                    ? <MyPostings />
+                    : <p role="alert">Faculty accounts only.</p>)}
             </>}
+            </div>
         </main>
     </>;
 }

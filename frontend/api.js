@@ -194,3 +194,16 @@ export async function applyToPosting(postingId, applicationData) {
 export async function getApplications(userId) {
     return request(`/users/${userId}/applications`);
 }
+
+
+export async function getFacultyPostings() {
+    return request("/my-postings");
+}
+
+export async function getPostingApplications(postingId) {
+    return request(`/my-postings/${postingId}/applications`);
+}
+
+export async function getApplicationResume(postingId, studentId) {
+    return request(`/my-postings/${postingId}/applications/${studentId}/resume`);
+}

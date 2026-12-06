@@ -39,9 +39,11 @@ api.include_router(users.student_router)
 if public_api_only:
     api.add_api_route("/users", users.create_student, methods=["POST"], status_code=201)
     api.include_router(applications.submission_router)
+    api.include_router(applications.faculty_router)
 else:
     api.include_router(users.router)
     api.include_router(applications.router)
+    api.include_router(applications.faculty_router)
 
 app.include_router(api)
 if public_api_only:

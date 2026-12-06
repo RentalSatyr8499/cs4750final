@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { getOwnStudentProfile, updateOwnStudentProfile } from '../api.js';
+import Loading from './Loading.jsx';
 
 const fields = [
     ['degree_level', 'Degree level', 'select'],
@@ -72,7 +73,7 @@ export default function StudentProfile() {
 
     return <section className="student-profile">
         <header className="page-header"><h1>Student Profile</h1></header>
-        {pending && !profile && <p role="status">Loading profile...</p>}
+        {pending && !profile && <Loading label="Loading profile" />}
         {error && <p className="auth-error" role="alert">{error}</p>}
         {profile && <form className="surface auth-form" aria-label="Student profile"
             onSubmit={submit} onChange={() => setSaved(false)}>

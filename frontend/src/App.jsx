@@ -197,7 +197,7 @@ function LabDetail({ id }) {
 
 function FacultyPostings({ userId }) {
     const [load] = useState(() => async () => {
-        const postings = await getFacultyPostings(userId);
+        const postings = await getFacultyPostings();
         if (!Array.isArray(postings) || postings.some(posting =>
             !posting || typeof posting.title !== 'string' || !Array.isArray(posting.applications)
         )) throw new Error('The server returned an unexpected faculty postings format.');

@@ -148,5 +148,5 @@ test('faculty can review applications and download an attached resume', async ()
     expect(screen.getByRole('link', { name: 'Download resume' })).toHaveAttribute(
         'href', 'data:application/pdf;base64,JVBERi0x'
     );
-    expect(getFacultyPostings).toHaveBeenCalledWith(8);
+    expect(getFacultyPostings).toHaveBeenCalledOnce();
 });

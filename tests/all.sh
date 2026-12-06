@@ -28,7 +28,7 @@ run_check() {
     local result=$?
 
     if [[ $result -eq 0 ]]; then
-        printf 'PASS'
+        printf 'PASS\n'
         if [[ "$name" == "Frontend" ]]; then
             grep -E 'Test Files|Tests ' "$log" | tail -n 2 | sed 's/^/  /'
         elif [[ "$name" == "Python unit tests" ]]; then

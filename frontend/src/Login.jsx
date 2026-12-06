@@ -3,7 +3,7 @@ import { createUser, login } from '../api.js';
 
 const MIN_PASSWORD = 8;
 
-export default function Login({ onSignIn }) {
+export default function Login({ onSignIn, onBrowse }) {
     const [mode, setMode] = useState('signin');
     const [form, setForm] = useState({ user_name: '', email: '', password: '', confirm: '', role: 'student' });
     const [error, setError] = useState('');
@@ -51,14 +51,27 @@ export default function Login({ onSignIn }) {
         }
     }
 
-    return <section className="auth">
-        <header className="page-header">
-            <h1>{signup ? 'Create an account' : 'Sign in'}</h1>
-            <p>{signup
-                ? 'Create a student or faculty account to use the UVA Research Board.'
-                : 'Sign in to browse research opportunities across UVA.'}</p>
-        </header>
-        <form className="surface auth-form" onSubmit={submit}>
+    return <section className="auth-layout">
+        <div className="auth-intro">
+            <p className="eyebrow">UVA RESEARCH BOARD</p>
+            <h1>Find your place in research.</h1>
+            <p>Discover faculty-led research opportunities across UVA, explore what labs are working on, and connect with teams looking for student researchers.</p>
+            <ul>
+                <li>Explore openings by department and research topic.</li>
+                <li>Compare hours, compensation, and prerequisites.</li>
+                <li>Build a profile and apply directly to opportunities.</li>
+                <li>Track applications and hear back in one place.</li>
+            </ul>
+            <button type="button" className="button browse-guest-button" onClick={onBrowse}>Browse listings without signing in</button>
+        </div>
+        <div className="auth-panel">
+            <header className="page-header">
+                <h2>{signup ? 'Create an account' : 'Welcome back'}</h2>
+                <p>{signup
+                    ? 'Create a student or faculty account to get started.'
+                    : 'Sign in to apply for opportunities or manage your research listings.'}</p>
+            </header>
+            <form className="surface auth-form" onSubmit={submit}>
             {signup && <label>Name
                 <input name="user_name" value={form.user_name} onChange={update} autoComplete="name" />
             </label>}
@@ -84,12 +97,13 @@ export default function Login({ onSignIn }) {
             <button className="button primary" type="submit" disabled={submitting}>
                 {submitting ? (signup ? 'Creating account…' : 'Signing in…') : (signup ? 'Create account' : 'Sign in')}
             </button>
-        </form>
-        <p className="auth-switch">
-            {signup ? 'Already have an account?' : 'New here?'}{' '}
-            <button type="button" className="text-button" onClick={switchMode}>
-                {signup ? 'Sign in' : 'Create an account'}
-            </button>
-        </p>
+            </form>
+            <p className="auth-switch">
+                {signup ? 'Already have an account?' : 'New here?'}{' '}
+                <button type="button" className="text-button" onClick={switchMode}>
+                    {signup ? 'Sign in' : 'Create an account'}
+                </button>
+            </p>
+        </div>
     </section>;
 }

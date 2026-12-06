@@ -2,11 +2,11 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import App from './App.jsx';
-import { getLab, getPostings, login } from '../api.js';
+import { getFaculty, getLab, getPostings, login } from '../api.js';
 
 import { saveSession } from './session.js';
 
-vi.mock('../api.js', () => ({ getLab: vi.fn(), getPostings: vi.fn(), login: vi.fn(), createUser: vi.fn() }));
+vi.mock('../api.js', () => ({ getFaculty: vi.fn(), getLab: vi.fn(), getPostings: vi.fn(), login: vi.fn(), createUser: vi.fn() }));
 
 beforeEach(() => saveSession({ user: { id: 1, email: 'student@virginia.edu', user_name: 'Test Student', role: 'student' } }));
 afterEach(() => {
@@ -122,4 +122,16 @@ test('loads linked lab details from the API and keeps the posting filter', async
     expect(screen.queryByRole('link', { name: 'Visit Lab Website' })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('link', { name: '← Browse Postings' }));
     expect(await screen.findByRole('searchbox', { name: 'Search', exact: true })).toHaveValue('imaging');
+});
+
+test('opens the posting owner profile and links to affiliated labs', async () => {
+    getPostings.mockResolvedValue([{ title: 'Research assistant', user_id: 7, owner_name: 'Alex Rivera' }]);
+    getFaculty.mockResolvedValue({ name: 'Alex Rivera', labs: [{ id: 12, name: 'Vision Lab', topic: 'Computer vision' }] });
+    render(<App />);
+
+    await userEvent.click(await screen.findByRole('link', { name: 'Alex Rivera' }));
+    expect(await screen.findByRole('heading', { name: 'Alex Rivera' })).toBeInTheDocument();
+    expect(getFaculty).toHaveBeenCalledWith('7');
+    expect(screen.getByRole('link', { name: 'Vision Lab' })).toHaveAttribute('href', '#lab/12');
+    expect(screen.getByText('Computer vision')).toBeInTheDocument();
 });

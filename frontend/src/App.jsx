@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { getLab, getLabs, getPostings } from '../api.js';
+import { getFaculty, getLab, getLabs, getPostings } from '../api.js';
 import ApplicationForm from './ApplicationForm.jsx';
 import Login from './Login.jsx';
 import { clearSession, getSession, saveSession } from './session.js';
@@ -84,7 +84,9 @@ function PostingDetails({ posting, session, submitted, onSubmitted }) {
         <p className="detail-meta">
             {labId ? <a href={'#lab/' + labId}>{posting.lab_name || 'Lab details'}</a> : posting.lab_name}
             {posting.department && <span>{posting.department}</span>}
-            {posting.owner_name && <span>{posting.owner_name}</span>}
+            {posting.owner_name && (/^[1-9]\d*$/.test(posting.user_id)
+                ? <a href={'#faculty/' + posting.user_id}>{posting.owner_name}</a>
+                : <span>{posting.owner_name}</span>)}
         </p>
         <div className="badges">
             {posting.term && <span className="badge">{posting.term}</span>}
@@ -205,11 +207,40 @@ function LabDetail({ id }) {
     </section>;
 }
 
+function FacultyProfile({ id }) {
+    const [load] = useState(() => async () => {
+        const profile = await getFaculty(id);
+        if (typeof profile?.name !== 'string' || !Array.isArray(profile.labs)
+            || profile.labs.some(lab => typeof lab?.name !== 'string' || !/^[1-9]\d*$/.test(lab.id))) {
+            throw new Error('The server returned an unexpected faculty profile format.');
+        }
+        return profile;
+    });
+    const request = useRequest(load);
+    const profile = request.data;
+
+    return <section>
+        <div className="back-links"><a href="#browse">← Browse Postings</a></div>
+        {profile ? <>
+            <PageHeading title={profile.name}>Faculty Profile</PageHeading>
+            <article className="surface posting-detail lab-detail">
+                <h2>Affiliated Labs</h2>
+                {profile.labs.length ? <ul>
+                    {profile.labs.map(lab => <li key={lab.id}>
+                        <a href={'#lab/' + lab.id}>{lab.name}</a>
+                        {lab.topic && <p>{lab.topic}</p>}
+                    </li>)}
+                </ul> : <p>No affiliated labs listed.</p>}
+            </article>
+        </> : <Status request={request} item="faculty profile" />}
+    </section>;
+}
+
 const currentRoute = () => {
     if (location.hash === '#login') return 'login';
     if (location.hash === '#labs') return 'labs';
-    const lab = location.hash.match(/^#lab\/([1-9]\d*)$/);
-    return lab ? lab[1] : 'browse';
+    const detail = location.hash.match(/^#((?:lab|faculty)\/[1-9]\d*)$/);
+    return detail ? detail[1] : 'browse';
 };
 
 export default function App() {
@@ -224,6 +255,7 @@ export default function App() {
         return () => window.removeEventListener('hashchange', handleHash);
     }, []);
     const browse = route === 'browse';
+    const [detail, id] = route.split('/');
 
     const signIn = next => {
         saveSession(next);
@@ -251,7 +283,7 @@ export default function App() {
                 </a>
                 {user && <nav aria-label="Primary">
                     <a href="#browse" aria-current={browse ? 'page' : undefined}>Browse Postings</a>
-                    <a href="#labs" aria-current={!browse && !showLogin ? 'page' : undefined}>Research Labs</a>
+                    <a href="#labs" aria-current={(route === 'labs' || detail === 'lab') ? 'page' : undefined}>Research Labs</a>
                 </nav>}
                 {user && <div className="account">
                     <span>{user.user_name || user.email}</span>
@@ -263,7 +295,8 @@ export default function App() {
             {showLogin ? <Login onSignIn={signIn} /> : <>
                 <Browse hidden={!browse} session={session} />
                 {route === 'labs' && <Labs />}
-                {!browse && route !== 'labs' && <LabDetail key={route} id={route} />}
+                {detail === 'lab' && <LabDetail key={route} id={id} />}
+                {detail === 'faculty' && <FacultyProfile key={route} id={id} />}
             </>}
         </main>
     </>;

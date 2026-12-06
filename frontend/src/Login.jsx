@@ -5,7 +5,7 @@ const MIN_PASSWORD = 8;
 
 export default function Login({ onSignIn }) {
     const [mode, setMode] = useState('signin');
-    const [form, setForm] = useState({ user_name: '', email: '', password: '', confirm: '' });
+    const [form, setForm] = useState({ user_name: '', email: '', password: '', confirm: '', role: form.role });
     const [error, setError] = useState('');
     const [submitting, setSubmitting] = useState(false);
     const signup = mode === 'signup';
@@ -55,12 +55,18 @@ export default function Login({ onSignIn }) {
         <header className="page-header">
             <h1>{signup ? 'Create an account' : 'Sign in'}</h1>
             <p>{signup
-                ? 'Students can sign up to browse and apply to research positions.'
+                ? 'Create a student or faculty account to use the UVA Research Board.'
                 : 'Sign in to browse research opportunities across UVA.'}</p>
         </header>
         <form className="surface auth-form" onSubmit={submit}>
             {signup && <label>Name
                 <input name="user_name" value={form.user_name} onChange={update} autoComplete="name" />
+            </label>}
+            {signup && <label>Account type
+                <select name="role" value={form.role} onChange={update}>
+                    <option value="student">Student</option>
+                    <option value="faculty">Teacher / Faculty</option>
+                </select>
             </label>}
             <label>Email
                 <input name="email" type="email" value={form.email} onChange={update} autoComplete="email" required />

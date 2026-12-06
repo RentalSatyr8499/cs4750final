@@ -298,10 +298,11 @@ export default function App() {
                     <a href="#browse" aria-current={browse ? 'page' : undefined}>Browse Postings</a>
                     <a href="#labs" aria-current={(route === 'labs' || detail === 'lab') ? 'page' : undefined}>Research Labs</a>
                     {faculty && <a href="#create-posting" aria-current={creating ? 'page' : undefined}>Create Posting</a>}
-                    {user.role === 'student' && <a href="#student-profile" aria-current={profile ? 'page' : undefined}>My Profile</a>}
                 </nav>}
                 {user && <div className="account">
-                    <span>{user.user_name || user.email}</span>
+                    <a href={faculty ? '#faculty/' + user.id : '#student-profile'}>
+                        {user.user_name || user.email}
+                    </a>
                     <button type="button" className="sign-out" onClick={signOut}>Sign out</button>
                 </div>}
             </div>
@@ -316,7 +317,7 @@ export default function App() {
                     ? <CreatePosting email={user.email || user.user_email} onCreated={onPostingCreated} />
                     : <p role="alert">Only faculty can create postings.</p>)}
                 {profile && (user.role === 'student'
-                    ? <StudentProfile email={user.email || user.user_email} />
+                    ? <StudentProfile />
                     : <p role="alert">Student accounts only.</p>)}
             </>}
         </main>

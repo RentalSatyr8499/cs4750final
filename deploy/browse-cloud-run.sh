@@ -34,5 +34,8 @@ gcloud run deploy "$service" --source="$work/source" --project="$project" \
     --allow-unauthenticated
 
 url=$(gcloud run services describe "$service" --project="$project" --region="$region" --format='value(status.url)')
-curl --fail --silent --show-error "$url/postings" | python3 -c 'import json, sys; rows = json.load(sys.stdin); assert isinstance(rows, list); print(f"Verified {len(rows)} postings")'
+for route in /postings /browse-api/postings; do
+    echo "Checking $route..."
+    curl --fail --silent --show-error "$url$route" | python3 -c 'import json, sys; rows = json.load(sys.stdin); assert isinstance(rows, list); print(f"Verified {len(rows)} postings")'
+done
 echo "Backend URL: $url"

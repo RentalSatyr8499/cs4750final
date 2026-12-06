@@ -13,7 +13,7 @@ app.add_middleware(
         "https://cs4750-final-45123.firebaseapp.com",
     ],
     allow_methods=["GET"],
-    allow_headers=["Content-Type"],
+    allow_headers=["Content-Type", "Authorization"],
 )
 app.include_router(research.router)
 

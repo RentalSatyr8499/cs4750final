@@ -30,7 +30,7 @@ EOF
 gcloud run deploy "$service" --source="$work/source" --project="$project" \
     --region="$region" --execution-environment=gen2 --add-cloudsql-instances="$instance" \
     --env-vars-file="$work/runtime.yaml" \
-    --update-secrets=DB_USER=research-browse-db-user:1,DB_PASSWORD=research-browse-db-password:1 \
+    --update-secrets=DB_USER=research-browse-db-user:1,DB_PASSWORD=research-browse-db-password:1,SESSION_SIGNING_KEY=research-board-session-signing-key:latest \
     --allow-unauthenticated
 
 url=$(gcloud run services describe "$service" --project="$project" --region="$region" --format='value(status.url)')

@@ -106,6 +106,7 @@ input, select, textarea { width: 100%; min-width: 0; min-height: 38px; border: 1
 .create-posting textarea { resize: vertical; }
 
 .student-profile { max-width: 620px; }
+.field-help { color: var(--muted); font-size: .75rem; font-weight: 400; }
 .student-profile textarea { resize: vertical; }
 .profile-skills { border: 1px solid var(--line); border-radius: 6px; padding: 12px; }
 .profile-skills .button { margin-top: 8px; }

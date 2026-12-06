@@ -175,3 +175,11 @@ export async function applyToPosting(postingId, applicationData) {
 export async function getApplications(userId) {
     return request(`/users/${userId}/applications`);
 }
+
+/*
+ * Retrieves a faculty member's postings and the applications submitted to them.
+ * Resumes are returned as Base64 so the browser can offer a download.
+ */
+export async function getFacultyPostings(userId) {
+    return request(`/faculty/${userId}/postings/applications`);
+}

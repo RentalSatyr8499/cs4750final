@@ -1,3 +1,5 @@
+import base64
+
 from fastapi import APIRouter, HTTPException
 
 from .database import fetch_all, fetch_one
@@ -249,3 +251,64 @@ def read_posting(posting_id: int):
     return next(
         item for item in results if item["post_id"] == posting_id
     )
+
+
+@router.get("/faculty/{user_id}/postings/applications")
+def get_faculty_postings(user_id: int):
+    faculty = fetch_one(
+        "SELECT user_id, role FROM `Users` WHERE user_id = %s",
+        (user_id,)
+    )
+
+    if not faculty:
+        raise HTTPException(status_code=404, detail="Faculty user not found.")
+
+    if (faculty.get("role") or "").lower() != "faculty":
+        raise HTTPException(status_code=403, detail="Only faculty members can view posting applications.")
+
+    rows = fetch_all(
+        """
+        SELECT
+            p.post_id,
+            p.post_title AS title,
+            p.term,
+            p.deadline,
+            a.user_id AS applicant_id,
+            a.application_timestamp,
+            a.status,
+            a.resume,
+            student.user_name AS student_name,
+            student.user_email AS student_email
+        FROM `Post` p
+        LEFT JOIN `Application` a ON a.post_id = p.post_id
+        LEFT JOIN `Users` student ON student.user_id = a.user_id
+        WHERE p.user_id = %s
+        ORDER BY p.post_timestamp DESC, a.application_timestamp DESC
+        """,
+        (user_id,)
+    )
+
+    postings = {}
+    for row in rows:
+        post_id = row["post_id"]
+        if post_id not in postings:
+            postings[post_id] = {
+                "post_id": post_id,
+                "title": row["title"],
+                "term": row["term"],
+                "deadline": row["deadline"],
+                "applications": []
+            }
+
+        if row["applicant_id"] is not None:
+            resume = row["resume"]
+            postings[post_id]["applications"].append({
+                "user_id": row["applicant_id"],
+                "student_name": row["student_name"],
+                "student_email": row["student_email"],
+                "application_timestamp": row["application_timestamp"],
+                "status": row["status"],
+                "resume": base64.b64encode(bytes(resume)).decode("ascii") if resume else None
+            })
+
+    return list(postings.values())

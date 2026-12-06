@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
-import { getLab, getLabs, getPostings } from '../api.js';
+import { getLab, getLabs, getPostings, getFacultyPostings } from '../api.js';
 import Login from './Login.jsx';
 import { clearSession, getSession, saveSession } from './session.js';
+import logo from './logo.png';
+import loadingVideo from './loading.mov?url';
 
 const initialFilters = { query: '', department: '', topic: '', term: '', compensation: '', sort: 'deadline' };
 const filterLabels = { department: 'Department', topic: 'Research topic', term: 'Term', compensation: 'Compensation' };
@@ -58,7 +60,8 @@ function Status({ request, item, count }) {
         ? 'Cannot connect to the ' + item + ' service. Please try again in a moment.'
         : 'Unable to load ' + item + '. ' + request.error.message;
 
-    return <div className="result-line">
+    return <div className={request.loading ? 'result-line loading-result' : 'result-line'}>
+        {request.loading && <div className="loading-state"><video src={loadingVideo} autoPlay muted loop playsInline aria-hidden="true" /></div>}
         <p role="status">{message}</p>
         {request.error && <button className="button" type="button" onClick={request.retry}>Try again</button>}
     </div>;
@@ -192,9 +195,45 @@ function LabDetail({ id }) {
     </section>;
 }
 
+function FacultyPostings({ userId }) {
+    const [load] = useState(() => async () => {
+        const postings = await getFacultyPostings(userId);
+        if (!Array.isArray(postings) || postings.some(posting =>
+            !posting || typeof posting.title !== 'string' || !Array.isArray(posting.applications)
+        )) throw new Error('The server returned an unexpected faculty postings format.');
+        return postings;
+    });
+    const request = useRequest(load);
+
+    return <section>
+        <PageHeading title="My Postings">Review applications and download resumes submitted to your research postings.</PageHeading>
+        <Status request={request} item="your postings" count={request.data?.length
+            ? request.data.length + (request.data.length === 1 ? ' posting' : ' postings')
+            : 'You have not created any research postings yet.'} />
+        <div className="faculty-postings">
+            {(request.data ?? []).map(posting => <article className="surface faculty-posting" key={posting.post_id}>
+                <div className="faculty-posting-heading">
+                    <div><h2>{posting.title}</h2><p>{posting.term || 'Term not specified'}{posting.deadline ? ' · Deadline ' + formatDate(posting.deadline) : ''}</p></div>
+                    <span className="badge">{posting.applications.length} {posting.applications.length === 1 ? 'application' : 'applications'}</span>
+                </div>
+                {posting.applications.length ? <ul className="application-list">
+                    {posting.applications.map((application, index) => <li key={application.application_timestamp ?? application.user_id + '-' + index}>
+                        <div><strong>{application.student_name || 'Student'}</strong><small>{application.student_email || 'Email unavailable'} · {application.status || 'submitted'}</small></div>
+                        {application.resume
+                            ? <a className="button" href={'data:application/pdf;base64,' + application.resume}
+                                download={'resume-' + application.user_id + '.pdf'}>Download resume</a>
+                            : <span className="resume-missing">No resume attached</span>}
+                    </li>)}
+                </ul> : <p className="empty-applications">No applications have been submitted yet.</p>}
+            </article>)}
+        </div>
+    </section>;
+}
+
 const currentRoute = () => {
     if (location.hash === '#login') return 'login';
     if (location.hash === '#labs') return 'labs';
+    if (location.hash === '#my-postings') return 'my-postings';
     const lab = location.hash.match(/^#lab\/([1-9]\d*)$/);
     return lab ? lab[1] : 'browse';
 };
@@ -202,6 +241,7 @@ const currentRoute = () => {
 export default function App() {
     const [session, setSession] = useState(getSession);
     const [route, setRoute] = useState(currentRoute);
+    const [fade, setFade] = useState(false);
     useEffect(() => {
         const handleHash = () => {
             setRoute(currentRoute());
@@ -210,6 +250,11 @@ export default function App() {
         window.addEventListener('hashchange', handleHash);
         return () => window.removeEventListener('hashchange', handleHash);
     }, []);
+    useEffect(() => {
+        setFade(false);
+        const timeout = window.setTimeout(() => setFade(true), 20);
+        return () => window.clearTimeout(timeout);
+    }, [route, Boolean(session?.user)]);
     const browse = route === 'browse';
 
     const signIn = next => {
@@ -224,6 +269,7 @@ export default function App() {
     };
     const user = session?.user;
     const showLogin = !user || route === 'login';
+    const isFaculty = user?.role?.toLowerCase() === 'faculty';
 
     return <>
         <a className="skip-link" href="#main-content" onClick={event => {
@@ -233,12 +279,13 @@ export default function App() {
         <header className="site-header">
             <div className="wrap navbar">
                 <a className="brand" href="#browse">
-                    <span className="brand-mark" aria-hidden="true">R</span>
+                    <img className="brand-logo" src={logo} alt="" />
                     <span>UVA Research Board<small>CS 4750 Research Opportunity Finder Project</small></span>
                 </a>
                 {user && <nav aria-label="Primary">
                     <a href="#browse" aria-current={browse ? 'page' : undefined}>Browse Postings</a>
-                    <a href="#labs" aria-current={!browse && !showLogin ? 'page' : undefined}>Research Labs</a>
+                    <a href="#labs" aria-current={route === 'labs' || (!browse && route !== 'my-postings' && !showLogin) ? 'page' : undefined}>Research Labs</a>
+                    {isFaculty && <a href="#my-postings" aria-current={route === 'my-postings' ? 'page' : undefined}>My Postings</a>}
                 </nav>}
                 {user && <div className="account">
                     <span>{user.user_name || user.email}</span>
@@ -246,11 +293,12 @@ export default function App() {
                 </div>}
             </div>
         </header>
-        <main id="main-content" className="wrap main" tabIndex={-1}>
+        <main id="main-content" className={'wrap main' + (fade ? ' page-fade-in' : '')} tabIndex={-1}>
             {showLogin ? <Login onSignIn={signIn} /> : <>
                 <Browse hidden={!browse} />
                 {route === 'labs' && <Labs />}
-                {!browse && route !== 'labs' && <LabDetail key={route} id={route} />}
+                {!browse && route !== 'labs' && route !== 'my-postings' && <LabDetail key={route} id={route} />}
+                {route === 'my-postings' && isFaculty && <FacultyPostings userId={user.id ?? user.user_id} />}
             </>}
         </main>
     </>;

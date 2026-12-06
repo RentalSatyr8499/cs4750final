@@ -251,7 +251,12 @@ echo "Candidate URL: $CANDIDATE_URL"
 echo "Production URL: $(gcloud run services describe "$SERVICE" --project="$PROJECT" --region="$REGION" --format='value(status.url)')"
 
 echo ""
-echo "12. Deploying frontend to Firebase Hosting..."
+echo "12. Deploying public browse API..."
+
+bash deploy/browse-cloud-run.sh
+
+echo ""
+echo "13. Deploying frontend to Firebase Hosting..."
 
 firebase deploy --only hosting --project "$PROJECT" --non-interactive
 
@@ -260,4 +265,5 @@ echo "========================================"
 echo "Full application deployment successful!"
 echo "========================================"
 echo "Backend: $SERVICE"
+echo "Public browse API: research-board-browse"
 echo "Frontend: Firebase Hosting"

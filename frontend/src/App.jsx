@@ -118,7 +118,7 @@ function Browse({ hidden }) {
                 const choices = [...new Set(postings.map(posting => posting[key]).filter(Boolean))].sort();
                 return <label key={key}>{label}<select name={key} value={filters[key]} onChange={update}>
                     <option value="">All</option>
-                    {choices.map(value => <option key={value} value={value}>{value}</option>)}
+                    {choices.map(value => <option key={value} value={value}>{value.charAt(0).toUpperCase() + value.slice(1)}</option>)}
                 </select></label>;
             })}
             <label>Sort by<select name="sort" value={filters.sort} onChange={update}>

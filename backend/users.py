@@ -190,6 +190,11 @@ def create_user(data: dict = Body(...)):
                 "INSERT INTO `Student` (user_id) VALUES (%s)",
                 (user_id,)
             )
+        elif role.lower() == "faculty":
+            cursor.execute(
+                "INSERT INTO `Faculty` (user_id) VALUES (%s)",
+                (user_id,)
+            )
 
         connection.commit()
 
@@ -232,12 +237,15 @@ def read_student_profile(user_id: int):
 @router.put("/students/{user_id}")
 def update_student_profile(user_id: int, data: dict = Body(...)):
     user = fetch_one(
-        "SELECT user_id FROM `Users` WHERE user_id = %s",
+        "SELECT user_id, role FROM `Users` WHERE user_id = %s",
         (user_id,)
     )
 
     if not user:
         raise HTTPException(status_code=404, detail="User not found.")
+
+    if (user["role"] or "").lower() != "student":
+        raise HTTPException(status_code=403, detail="Only students have a student profile.")
 
     profile = fetch_one(
         "SELECT user_id FROM `Student` WHERE user_id = %s",

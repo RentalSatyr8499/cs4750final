@@ -1,4 +1,4 @@
-from fastapi import FastAPI
+from fastapi import APIRouter, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from . import research
@@ -15,8 +15,15 @@ app.add_middleware(
     allow_methods=["GET"],
     allow_headers=["Content-Type"],
 )
-app.include_router(research.router)
-app.include_router(research.router, prefix="/browse-api")
+
+browse_router = APIRouter()
+browse_router.add_api_route("/postings", research.list_postings, methods=["GET"])
+browse_router.add_api_route("/labs", research.list_labs, methods=["GET"])
+browse_router.add_api_route("/labs/{lab_id}", research.read_lab, methods=["GET"])
+browse_router.add_api_route("/faculty/{user_id}", research.faculty_profile, methods=["GET"])
+
+app.include_router(browse_router)
+app.include_router(browse_router, prefix="/browse-api")
 
 
 @app.get("/health")

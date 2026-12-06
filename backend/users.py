@@ -107,8 +107,10 @@ def get_user(user_id: int):
 @login_router.post("/login")
 def login(data: dict = Body(...)):
     email = data.get("email", data.get("user_email"))
-    password = data.get("password")
+    return authenticate_user(email, data.get("password"))
 
+
+def authenticate_user(email, password):
     if not isinstance(email, str) or not email.strip() \
             or not isinstance(password, str) or not password:
         raise HTTPException(
@@ -146,7 +148,7 @@ def login(data: dict = Body(...)):
 def create_user(data: dict = Body(...)):
     email = data.get("email", data.get("user_email"))
     password = data.get("password")
-    role = data.get("role", "student")
+    role = "student"
 
     if not email or not password:
         raise HTTPException(
@@ -159,9 +161,6 @@ def create_user(data: dict = Body(...)):
 
     if not isinstance(password, str) or not password:
         raise HTTPException(status_code=422, detail="Invalid password.")
-
-    if not isinstance(role, str) or len(role) > 10:
-        raise HTTPException(status_code=422, detail="Invalid role.")
 
     computing_id = data.get("computing_id") or f"u{uuid.uuid4().hex[:9]}"
     user_name = data.get("user_name") or email.split("@")[0]
@@ -191,16 +190,10 @@ def create_user(data: dict = Body(...)):
 
         user_id = cursor.lastrowid
 
-        if role.lower() == "student":
-            cursor.execute(
-                "INSERT INTO `Student` (user_id) VALUES (%s)",
-                (user_id,)
-            )
-        elif role.lower() == "faculty":
-            cursor.execute(
-                "INSERT INTO `Faculty` (user_id) VALUES (%s)",
-                (user_id,)
-            )
+        cursor.execute(
+            "INSERT INTO `Student` (user_id) VALUES (%s)",
+            (user_id,)
+        )
 
         connection.commit()
 

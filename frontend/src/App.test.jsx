@@ -1,12 +1,11 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import App from './App.jsx';
-import { getFaculty, getLab, getPostings, login } from '../api.js';
-
+import { createPosting, getFaculty, getLab, getPostings, login } from '../api.js';
 import { saveSession } from './session.js';
 
-vi.mock('../api.js', () => ({ getFaculty: vi.fn(), getLab: vi.fn(), getPostings: vi.fn(), login: vi.fn(), createUser: vi.fn() }));
+vi.mock('../api.js', () => ({ createPosting: vi.fn(), getFaculty: vi.fn(), getLab: vi.fn(), getPostings: vi.fn(), login: vi.fn(), createUser: vi.fn() }));
 
 beforeEach(() => saveSession({ user: { id: 1, email: 'student@virginia.edu', user_name: 'Test Student', role: 'student' } }));
 afterEach(() => {
@@ -134,4 +133,36 @@ test('opens the posting owner profile and links to affiliated labs', async () =>
     expect(getFaculty).toHaveBeenCalledWith('7');
     expect(screen.getByRole('link', { name: 'Vision Lab' })).toHaveAttribute('href', '#lab/12');
     expect(screen.getByText('Computer vision')).toBeInTheDocument();
+});
+
+test('faculty can publish a posting and see it in the refreshed feed', async () => {
+    saveSession({ user: { email: 'faculty@virginia.edu', role: 'faculty' } });
+    getPostings.mockResolvedValueOnce([]).mockResolvedValue([{ title: 'Vision research' }]);
+    createPosting.mockResolvedValue({ id: 1 });
+    render(<App />);
+
+    await userEvent.click(screen.getByRole('link', { name: 'Create Posting' }));
+    const form = within(await screen.findByRole('form', { name: 'Create posting' }));
+    await userEvent.type(form.getByLabelText('Title'), 'Vision research');
+    await userEvent.type(form.getByLabelText('Description'), 'Study computer vision');
+    await userEvent.type(form.getByLabelText('Term'), 'Fall 2099');
+    await userEvent.selectOptions(form.getByLabelText('Compensation'), 'paid');
+    await userEvent.type(form.getByLabelText('Weekly hours'), '10');
+    await userEvent.type(form.getByLabelText('Deadline'), '2099-10-01');
+    await userEvent.type(form.getByLabelText('Confirm password'), 'test-password');
+    await userEvent.click(form.getByRole('button', { name: 'Publish Posting' }));
+
+    expect(await screen.findByRole('heading', { name: 'Vision research' })).toBeInTheDocument();
+    expect(createPosting).toHaveBeenCalledWith(expect.objectContaining({
+        title: 'Vision research', weekly_hours: 10, email: 'faculty@virginia.edu', password: 'test-password',
+    }));
+});
+
+test('students cannot open the create posting form from a direct link', async () => {
+    history.replaceState(null, '', '#create-posting');
+    getPostings.mockResolvedValue([]);
+    render(<App />);
+
+    expect(await screen.findByText('Only faculty can create postings.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Publish Posting' })).not.toBeInTheDocument();
 });

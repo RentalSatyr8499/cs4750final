@@ -13,7 +13,7 @@ export default defineConfig({
             },
             '^/browse-api(?:/|$)': {
                 target: process.env.BACKEND_BROWSE_PROXY_TARGET || 'http://127.0.0.1:8001',
-                rewrite: path => path.replace(/^\\/browse-api(?=\\/|$)/, '')
+                rewrite: path => path.replace(/^\/browse-api(?=\/|$)/, '')
             }
         }
     },

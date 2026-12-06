@@ -2,11 +2,12 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import App from './App.jsx';
-import { createPosting, getFaculty, getLab, getOwnStudentProfile, getPostings, login, updateOwnStudentProfile } from '../api.js';
+import { createPosting, getApplicationResume, getFaculty, getFacultyPostings, getLab, getOwnStudentProfile, getPostingApplications, getPostings, login, updateOwnStudentProfile } from '../api.js';
 import { saveSession } from './session.js';
 
 vi.mock('../api.js', () => ({
-    createPosting: vi.fn(), getFaculty: vi.fn(), getLab: vi.fn(), getOwnStudentProfile: vi.fn(),
+    createPosting: vi.fn(), getApplicationResume: vi.fn(), getFaculty: vi.fn(), getFacultyPostings: vi.fn(),
+    getLab: vi.fn(), getOwnStudentProfile: vi.fn(), getPostingApplications: vi.fn(),
     getPostings: vi.fn(), login: vi.fn(), updateOwnStudentProfile: vi.fn(), createUser: vi.fn(),
 }));
 
@@ -204,4 +205,30 @@ test('faculty cannot open the student profile from a direct link', async () => {
 
     expect(screen.getByRole('alert')).toHaveTextContent('Student accounts only.');
     expect(getOwnStudentProfile).not.toHaveBeenCalled();
+});
+
+
+test('faculty can review applicants and download submitted resumes from My Postings', async () => {
+    saveSession({ user: { id: 7, email: 'faculty@virginia.edu', role: 'faculty' } });
+    getPostings.mockResolvedValue([]);
+    getFacultyPostings.mockResolvedValue([{
+        post_id: 9, title: 'Vision research', term: 'Spring 2027', applicant_count: 1
+    }]);
+    getPostingApplications.mockResolvedValue([{
+        user_id: 42, user_name: 'Taylor Student', email: 'student@virginia.edu',
+        major: 'Computer Science', year: 3, application_timestamp: '2026-12-05T12:00:00'
+    }]);
+    getApplicationResume.mockResolvedValue({ resume: 'JVBERi0xLjc=' });
+    render(<App />);
+
+    await userEvent.click(screen.getByRole('link', { name: 'My Postings' }));
+    expect(await screen.findByRole('heading', { name: 'Vision research' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'View applicants (1)' }));
+    expect(await screen.findByText('Taylor Student')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'View resume' }));
+    const download = await screen.findByRole('link', { name: 'Download resume' });
+    expect(download).toHaveAttribute('href', 'data:application/pdf;base64,JVBERi0xLjc=');
+    expect(download).toHaveAttribute('download', 'resume-42.pdf');
+    expect(getPostingApplications).toHaveBeenCalledWith(9);
+    expect(getApplicationResume).toHaveBeenCalledWith(9, 42);
 });

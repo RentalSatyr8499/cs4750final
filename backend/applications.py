@@ -4,7 +4,7 @@ from fastapi import APIRouter, Body, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from .database import execute, fetch_all, fetch_one
-from .session import require_student_session
+from .session import require_student_session, require_user_session
 
 router = APIRouter()
 submission_router = APIRouter()
@@ -115,3 +115,89 @@ def get_applications(user_id: int):
         """,
         (user_id,)
     )
+
+
+faculty_router = APIRouter()
+
+
+def faculty_user(identity):
+    if identity.get("role") != "faculty":
+        raise HTTPException(status_code=403, detail="Faculty accounts only.")
+    return identity["user_id"]
+
+
+def owned_posting(posting_id, user_id):
+    posting = fetch_one(
+        "SELECT post_id FROM `Post` WHERE post_id = %s AND user_id = %s",
+        (posting_id, user_id)
+    )
+    if not posting:
+        raise HTTPException(status_code=404, detail="Posting not found.")
+    return posting
+
+
+@faculty_router.get("/my-postings")
+def get_faculty_postings(identity: dict = Depends(require_user_session)):
+    user_id = faculty_user(identity)
+    return fetch_all(
+        """
+        SELECT
+            p.post_id,
+            p.post_title AS title,
+            p.term,
+            p.compensation_type AS compensation,
+            p.deadline,
+            p.post_status,
+            p.post_timestamp,
+            (SELECT COUNT(*) FROM `Application` a WHERE a.post_id = p.post_id) AS applicant_count
+        FROM `Post` p
+        WHERE p.user_id = %s
+        ORDER BY p.post_timestamp DESC
+        """,
+        (user_id,)
+    )
+
+
+@faculty_router.get("/my-postings/{posting_id}/applications")
+def get_posting_applications(posting_id: int, identity: dict = Depends(require_user_session)):
+    user_id = faculty_user(identity)
+    owned_posting(posting_id, user_id)
+    return fetch_all(
+        """
+        SELECT
+            a.user_id,
+            a.post_id,
+            a.application_timestamp,
+            a.status,
+            u.user_name,
+            u.user_email AS email,
+            s.major,
+            s.year,
+            s.bio
+        FROM `Application` a
+        JOIN `Users` u ON u.user_id = a.user_id
+        LEFT JOIN `Student` s ON s.user_id = a.user_id
+        WHERE a.post_id = %s
+        ORDER BY a.application_timestamp DESC
+        """,
+        (posting_id,)
+    )
+
+
+@faculty_router.get("/my-postings/{posting_id}/applications/{student_id}/resume")
+def get_application_resume(posting_id: int, student_id: int, identity: dict = Depends(require_user_session)):
+    user_id = faculty_user(identity)
+    owned_posting(posting_id, user_id)
+    application = fetch_one(
+        """
+        SELECT a.resume
+        FROM `Application` a
+        WHERE a.post_id = %s AND a.user_id = %s
+        ORDER BY a.application_timestamp DESC
+        LIMIT 1
+        """,
+        (posting_id, student_id)
+    )
+    if not application or application.get("resume") is None:
+        raise HTTPException(status_code=404, detail="Resume not found.")
+    return {"resume": base64.b64encode(application["resume"]).decode("ascii")}

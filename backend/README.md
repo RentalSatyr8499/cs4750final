@@ -10,7 +10,7 @@ containing a randomly generated key, and set `DB_USER_SECRET` and
 `DB_PASSWORD_SECRET` to credentials for the application API. Its database
 account needs the existing login, signup and browse privileges plus `INSERT`
 on `Application(user_id, post_id, resume, status)` and `SELECT` on
-`Application(user_id, post_id, application_timestamp, status)`. Use a separate
+`Application(user_id, post_id, application_timestamp, status, resume)`, plus the applicant fields in `Users(user_id, user_name, user_email)` and `Student(user_id, major, year, bio)`. The faculty review endpoints use the signed session to restrict postings and resumes to their owner. Use a separate
 account from the public browse service. Verify the closed-posting and duplicate
 application triggers before enabling submissions.
 

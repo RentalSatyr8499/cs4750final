@@ -201,3 +201,8 @@ input, select, textarea { width: 100%; min-width: 0; min-height: 38px; border: 1
         overflow-y: auto;
     }
 }
+
+
+.student-profile {
+    margin-inline: auto;
+}

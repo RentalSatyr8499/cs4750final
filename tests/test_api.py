@@ -125,9 +125,9 @@ def main():
         })
         test("POST /login succeeds with the correct password", status == 200)
         test("POST /login returns the signed-in user",
-             isinstance(data, dict) and str(get_id(data)) == str(user_id))
+             isinstance(data, dict) and str(get_id(data.get("user", data))) == str(user_id))
         test("POST /login does not return the password hash",
-             isinstance(data, dict) and "password" not in data)
+             isinstance(data, dict) and "password" not in data.get("user", data))
 
         status, data = request("POST", "/login", {
             "email": email,

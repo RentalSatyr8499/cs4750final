@@ -74,6 +74,7 @@ def execute(query, params=()):
             "Already applied to this posting",
         ):
             raise HTTPException(status_code=409, detail=error.msg) from error
+
         if error.sqlstate == "45000" and error.msg == "Deadline cannot be in the past":
             raise HTTPException(status_code=422, detail=error.msg)
 

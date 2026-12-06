@@ -5,7 +5,7 @@ const MIN_PASSWORD = 8;
 
 export default function Login({ onSignIn }) {
     const [mode, setMode] = useState('signin');
-    const [form, setForm] = useState({ user_name: '', email: '', password: '', confirm: '', role: 'student' });
+    const [form, setForm] = useState({ user_name: '', email: '', password: '', confirm: '' });
     const [error, setError] = useState('');
     const [submitting, setSubmitting] = useState(false);
     const signup = mode === 'signup';
@@ -39,7 +39,7 @@ export default function Login({ onSignIn }) {
                     email,
                     password: form.password,
                     user_name: form.user_name.trim() || undefined,
-                    role: form.role
+                    role: 'student'
                 });
             }
             onSignIn(await login(email, form.password));
@@ -73,12 +73,6 @@ export default function Login({ onSignIn }) {
             {signup && <label>Confirm password
                 <input name="confirm" type="password" value={form.confirm} onChange={update}
                     autoComplete="new-password" required />
-            </label>}
-            {signup && <label>Account type
-                <select name="role" value={form.role} onChange={update} required>
-                    <option value="student">Student</option>
-                    <option value="faculty">Faculty</option>
-                </select>
             </label>}
             {error && <p className="auth-error" role="alert">{error}</p>}
             <button className="button primary" type="submit" disabled={submitting}>

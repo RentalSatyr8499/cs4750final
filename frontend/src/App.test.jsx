@@ -168,6 +168,8 @@ test('students cannot open the create posting form from a direct link', async ()
 
     expect(await screen.findByText('Only faculty can create postings.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Publish Posting' })).not.toBeInTheDocument();
+});
+
 test('opens and updates the signed-in student profile', async () => {
     getPostings.mockResolvedValue([]);
     getOwnStudentProfile.mockResolvedValue({ major: 'Math', skills: ['Java'] });

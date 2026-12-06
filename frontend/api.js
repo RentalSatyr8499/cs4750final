@@ -141,6 +141,10 @@ export async function getPostings(filters = {}) {
     return request(`/postings?${params}`);
 }
 
+export async function createPosting(data) {
+    return request("/postings", { method: "POST", body: JSON.stringify(data) });
+}
+
 /*
  * Retrieves details for a specific research posting.
  * @param {number} postingId - Posting ID

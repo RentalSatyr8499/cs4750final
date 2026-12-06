@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { getLab, getLabs, getPostings } from '../api.js';
+import CreatePosting from './CreatePosting.jsx';
 import Login from './Login.jsx';
 import { clearSession, getSession, saveSession } from './session.js';
 
@@ -194,6 +195,7 @@ function LabDetail({ id }) {
 
 const currentRoute = () => {
     if (location.hash === '#login') return 'login';
+    if (location.hash === '#create-posting') return 'create-posting';
     if (location.hash === '#labs') return 'labs';
     const lab = location.hash.match(/^#lab\/([1-9]\d*)$/);
     return lab ? lab[1] : 'browse';
@@ -210,6 +212,8 @@ export default function App() {
         window.addEventListener('hashchange', handleHash);
         return () => window.removeEventListener('hashchange', handleHash);
     }, []);
+    const [feedVersion, setFeedVersion] = useState(0);
+    const creating = route === 'create-posting';
     const browse = route === 'browse';
 
     const signIn = next => {
@@ -224,6 +228,12 @@ export default function App() {
     };
     const user = session?.user;
     const showLogin = !user || route === 'login';
+    const faculty = user?.role === 'faculty';
+
+    const onPostingCreated = () => {
+        setFeedVersion(version => version + 1);
+        location.hash = '#browse';
+    };
 
     return <>
         <a className="skip-link" href="#main-content" onClick={event => {
@@ -238,7 +248,8 @@ export default function App() {
                 </a>
                 {user && <nav aria-label="Primary">
                     <a href="#browse" aria-current={browse ? 'page' : undefined}>Browse Postings</a>
-                    <a href="#labs" aria-current={!browse && !showLogin ? 'page' : undefined}>Research Labs</a>
+                    <a href="#labs" aria-current={!browse && !showLogin && !creating ? 'page' : undefined}>Research Labs</a>
+                    {faculty && <a href="#create-posting" aria-current={creating ? 'page' : undefined}>Create Posting</a>}
                 </nav>}
                 {user && <div className="account">
                     <span>{user.user_name || user.email}</span>
@@ -248,9 +259,12 @@ export default function App() {
         </header>
         <main id="main-content" className="wrap main" tabIndex={-1}>
             {showLogin ? <Login onSignIn={signIn} /> : <>
-                <Browse hidden={!browse} />
+                <Browse key={feedVersion} hidden={!browse} />
                 {route === 'labs' && <Labs />}
-                {!browse && route !== 'labs' && <LabDetail key={route} id={route} />}
+                {creating && (faculty
+                    ? <CreatePosting email={user.email || user.user_email} onCreated={onPostingCreated} />
+                    : <p role="alert">Only faculty can create postings.</p>)}
+                {!browse && !creating && route !== 'labs' && <LabDetail key={route} id={route} />}
             </>}
         </main>
     </>;

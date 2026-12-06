@@ -69,6 +69,9 @@ def execute(query, params=()):
     except Error as error:
         connection.rollback()
 
+        if error.sqlstate == "45000" and error.msg == "Deadline cannot be in the past":
+            raise HTTPException(status_code=422, detail=error.msg)
+
         if error.errno == 1062:
             raise HTTPException(status_code=409, detail="Resource already exists.")
 

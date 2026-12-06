@@ -3,11 +3,11 @@ import { getApplicantProfile, getOwnStudentProfile, updateOwnStudentProfile } fr
 import Loading from './Loading.jsx';
 
 const fields = [
-    ['degree_level', 'Degree level', 'text'],
-    ['year', 'Year', 'number', { min: 1 }],
-    ['major', 'Major', 'text'],
+    ['degree_level', 'Degree level', 'select'],
+    ['year', 'Year', 'number', { min: 1, step: 1 }],
+    ['major', 'Major', 'text', { maxLength: 100 }],
     ['gpa', 'GPA', 'number', { min: 0, max: 4, step: '0.01' }],
-    ['weekly_availability', 'Weekly availability (hours)', 'number', { min: 1, max: 168 }],
+    ['weekly_availability', 'Weekly availability (hours)', 'number', { min: 1, max: 168, step: 1 }],
 ];
 
 export default function StudentProfile() {
@@ -58,6 +58,7 @@ export default function StudentProfile() {
                 ...values,
                 ...Object.fromEntries(fields.filter(([, , type]) => type === 'number')
                     .map(([key]) => [key, values[key] === '' ? null : Number(values[key])])),
+                degree_level: values.degree_level || null,
                 skills,
             });
             setProfile(next);
@@ -77,7 +78,15 @@ export default function StudentProfile() {
         {profile && <form className="surface auth-form" aria-label="Student profile"
             onSubmit={submit} onChange={() => setSaved(false)}>
             {fields.map(([key, label, type, options]) => <label key={key}>{label}
-                <input name={key} type={type} defaultValue={profile[key] ?? ''} {...options} />
+                {type === 'select' ? <select name={key} defaultValue={profile[key] ?? ''}>
+                    <option value="">Select degree level</option>
+                    <option value="undergraduate">Undergraduate</option>
+                    <option value="graduate">Graduate</option>
+                </select> : <input name={key} type={type} defaultValue={profile[key] ?? ''} {...options} />}
+                {key === 'year' && <small className="field-help">Enter a positive whole number.</small>}
+                {key === 'gpa' && <small className="field-help">Enter a value from 0.00 to 4.00.</small>}
+                {key === 'weekly_availability' && <small className="field-help">Enter 1–168 hours per week.</small>}
+                {key === 'major' && <small className="field-help">Maximum 100 characters.</small>}
             </label>)}
             <label>Bio<textarea name="bio" rows="4" defaultValue={profile.bio ?? ''} /></label>
             <fieldset className="profile-skills">

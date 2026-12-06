@@ -16,6 +16,7 @@ app.add_middleware(
     allow_headers=["Content-Type"],
 )
 app.include_router(research.router)
+app.include_router(research.router, prefix="/browse-api")
 
 
 @app.get("/health")

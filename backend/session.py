@@ -14,6 +14,19 @@ def session_signer():
         return URLSafeTimedSerializer(key, salt="research-board-session")
 
 
+def require_user_session(credentials: HTTPAuthorizationCredentials | None = Depends(bearer)):
+    signer = session_signer()
+    if not signer:
+        raise HTTPException(503, "Sessions are not available on this server yet.")
+    if not credentials:
+        raise HTTPException(401, "Sign in again.", headers={"WWW-Authenticate": "Bearer"})
+    try:
+        identity = signer.loads(credentials.credentials, max_age=SESSION_SECONDS)
+    except BadData as error:
+        raise HTTPException(401, "Sign in again.", headers={"WWW-Authenticate": "Bearer"}) from error
+    return identity
+
+
 def require_student_session(credentials: HTTPAuthorizationCredentials | None = Depends(bearer)):
     signer = session_signer()
     if not signer:

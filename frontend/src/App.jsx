@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { getFaculty, getLab, getLabs, getPostings } from '../api.js';
+import { getFaculty, getLab, getLabs, getPostings, getPublicPostings } from '../api.js';
 import ApplicationForm from './ApplicationForm.jsx';
 import CreatePosting from './CreatePosting.jsx';
 import Login from './Login.jsx';
@@ -110,7 +110,7 @@ function PostingDetails({ posting, session, submitted, onSubmitted }) {
 }
 
 function Browse({ hidden, session }) {
-    const request = useRequest(loadPostings);
+    const request = useRequest(session ? loadPostings : getPublicPostings);
     const [filters, setFilters] = useState(initialFilters);
     const [selection, setSelection] = useState(null);
     const [submitted, setSubmitted] = useState(() => new Set());
@@ -243,6 +243,7 @@ function FacultyProfile({ id }) {
 
 const currentRoute = () => {
     if (location.hash === '#login') return 'login';
+    if (location.hash === '#guest-browse') return 'guest-browse';
     if (location.hash === '#create-posting') return 'create-posting';
     if (location.hash === '#my-postings') return 'my-postings';
     if (location.hash === '#student-profile') return 'student-profile';
@@ -280,7 +281,8 @@ export default function App() {
         location.hash = '#login';
     };
     const user = session?.user;
-    const showLogin = !user || route === 'login';
+    const guestBrowse = route === 'guest-browse';
+    const showLogin = (!user && !guestBrowse) || route === 'login';
     const faculty = user?.role === 'faculty';
 
     const onPostingCreated = () => {
@@ -297,7 +299,7 @@ export default function App() {
             <div className="wrap navbar">
                 <a className="brand" href="#browse">
                     <img className="brand-logo" src={logo} alt="" />
-                    <span>UVA Research Board<small>CS 4750 Research Opportunity Finder Project</small></span>
+                    <span>UVA Research Board<small>Find and post research opportunities at UVA.</small></span>
                 </a>
                 {user && <nav aria-label="Primary">
                     <a href="#browse" aria-current={browse ? 'page' : undefined}>Browse Postings</a>
@@ -307,7 +309,7 @@ export default function App() {
                 </nav>}
                 {user && <div className="account">
                     <a href={faculty ? '#faculty/' + user.id : '#student-profile'}>
-                        {user.user_name || user.email}
+                        {user.user_name || user.email} ({faculty ? 'Faculty' : 'Student'})
                     </a>
                     <button type="button" className="sign-out" onClick={signOut}>Sign out</button>
                 </div>}
@@ -315,8 +317,9 @@ export default function App() {
         </header>
         <main id="main-content" className="wrap main" tabIndex={-1}>
             <div key={route} className="page-transition">
-            {showLogin ? <Login onSignIn={signIn} /> : <>
-                {browse && <Browse key={feedVersion} session={session} />}
+            {showLogin ? <Login onSignIn={signIn} onBrowse={() => { location.hash = '#guest-browse'; }} /> : <>
+                {(browse || guestBrowse) && <Browse key={feedVersion} session={guestBrowse ? null : session} />}
+                {guestBrowse && <p className="guest-signin-link">Want to apply or manage opportunities? <a href="#login">Sign in</a> or create an account.</p>}
                 {route === 'labs' && <Labs />}
                 {detail === 'lab' && <LabDetail key={route} id={id} />}
                 {detail === 'faculty' && <FacultyProfile key={route} id={id} />}

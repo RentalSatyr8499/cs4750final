@@ -13,7 +13,7 @@ class FacultyProfileTest(unittest.TestCase):
         self.addCleanup(db.close)
         db.row_factory = sqlite3.Row
         db.executescript("""
-            CREATE TABLE Users (user_id INTEGER, user_name TEXT, email TEXT);
+            CREATE TABLE Users (user_id INTEGER, user_name TEXT, user_email TEXT);
             CREATE TABLE Lab (lab_id INTEGER, lab_name TEXT, research_topic TEXT);
             CREATE TABLE Leads (user_id INTEGER, lab_id INTEGER);
             CREATE TABLE Post (user_id INTEGER);

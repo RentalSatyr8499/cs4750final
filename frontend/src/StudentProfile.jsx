@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { getOwnStudentProfile, updateOwnStudentProfile } from '../api.js';
+import { getApplicantProfile, getOwnStudentProfile, updateOwnStudentProfile } from '../api.js';
 import Loading from './Loading.jsx';
 
 const fields = [
@@ -103,5 +103,54 @@ export default function StudentProfile() {
                 {pending ? 'Please wait...' : 'Save Profile'}
             </button>
         </form>}
+    </section>;
+}
+
+
+export function ApplicantProfile({ postingId, studentId }) {
+    const [profile, setProfile] = useState(null);
+    const [error, setError] = useState('');
+    const [pending, setPending] = useState(true);
+
+    useEffect(() => {
+        let active = true;
+        getApplicantProfile(postingId, studentId).then(data => {
+            if (active) setProfile(data);
+        }).catch(failure => {
+            if (active) setError(failure.message || 'Unable to load applicant profile.');
+        }).finally(() => {
+            if (active) setPending(false);
+        });
+        return () => { active = false; };
+    }, [postingId, studentId]);
+
+    return <section className="student-profile">
+        <div className="back-links"><a href="#my-postings">← Back to My Postings</a></div>
+        <header className="page-header">
+            <h1>{profile?.user_name || 'Student Profile'}</h1>
+            <p>Applicant profile</p>
+        </header>
+        {pending && <Loading label="Loading student profile" />}
+        {error && <p className="auth-error" role="alert">{error}</p>}
+        {profile && <article className="surface auth-form applicant-profile">
+            <dl>
+                {[
+                    ['Email', profile.email],
+                    ['Degree level', profile.degree_level],
+                    ['Year', profile.year],
+                    ['Major', profile.major],
+                    ['GPA', profile.gpa],
+                    ['Weekly availability', profile.availability == null ? null : profile.availability + ' hours'],
+                ].filter(([, value]) => value !== null && value !== undefined && value !== '').map(([label, value]) =>
+                    <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
+                )}
+            </dl>
+            {profile.bio && <section><h2>About</h2><p>{profile.bio}</p></section>}
+            <section><h2>Skills</h2>
+                {profile.skills?.length
+                    ? <ul>{profile.skills.map(skill => <li key={skill}>{skill}</li>)}</ul>
+                    : <p>No skills listed.</p>}
+            </section>
+        </article>}
     </section>;
 }

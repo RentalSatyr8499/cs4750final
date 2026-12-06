@@ -207,3 +207,7 @@ export async function getPostingApplications(postingId) {
 export async function getApplicationResume(postingId, studentId) {
     return request(`/my-postings/${postingId}/applications/${studentId}/resume`);
 }
+
+export async function getApplicantProfile(postingId, studentId) {
+    return request(`/my-postings/${postingId}/applications/${studentId}/profile`);
+}

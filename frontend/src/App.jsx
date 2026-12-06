@@ -3,7 +3,7 @@ import { getFaculty, getLab, getLabs, getPostings } from '../api.js';
 import ApplicationForm from './ApplicationForm.jsx';
 import CreatePosting from './CreatePosting.jsx';
 import Login from './Login.jsx';
-import StudentProfile from './StudentProfile.jsx';
+import StudentProfile, { ApplicantProfile } from './StudentProfile.jsx';
 import { clearSession, getSession, saveSession } from './session.js';
 import logo from './logo.png';
 import Loading from './Loading.jsx';
@@ -229,6 +229,7 @@ function FacultyProfile({ id }) {
         {profile ? <>
             <PageHeading title={profile.name}>Faculty Profile</PageHeading>
             <article className="surface posting-detail lab-detail">
+                {profile.email && <p><a href={'mailto:' + profile.email}>{profile.email}</a></p>}
                 <h2>Affiliated Labs</h2>
                 {profile.labs.length ? <ul>
                     {profile.labs.map(lab => <li key={lab.id}>
@@ -247,6 +248,8 @@ const currentRoute = () => {
     if (location.hash === '#my-postings') return 'my-postings';
     if (location.hash === '#student-profile') return 'student-profile';
     if (location.hash === '#labs') return 'labs';
+    const applicant = location.hash.match(/^#student\/([1-9]\d*)\/([1-9]\d*)$/);
+    if (applicant) return 'student/' + applicant[1] + '/' + applicant[2];
     const detail = location.hash.match(/^#((?:lab|faculty)\/[1-9]\d*)$/);
     return detail ? detail[1] : 'browse';
 };
@@ -266,7 +269,7 @@ export default function App() {
     const creating = route === 'create-posting';
     const myPostings = route === 'my-postings';
     const browse = route === 'browse';
-    const [detail, id] = route.split('/');
+    const [detail, id, studentId] = route.split('/');
     const profile = route === 'student-profile';
 
     const signIn = next => {
@@ -320,6 +323,8 @@ export default function App() {
                 {route === 'labs' && <Labs />}
                 {detail === 'lab' && <LabDetail key={route} id={id} />}
                 {detail === 'faculty' && <FacultyProfile key={route} id={id} />}
+                {detail === 'student' && faculty && <ApplicantProfile key={route} postingId={id} studentId={studentId} />}
+                {detail === 'student' && !faculty && <p role="alert">Faculty accounts only.</p>}
                 {creating && (faculty
                     ? <CreatePosting email={user.email || user.user_email} onCreated={onPostingCreated} />
                     : <p role="alert">Only faculty can create postings.</p>)}

@@ -44,7 +44,12 @@ def fetch_all(query, params=()):
         cursor = connection.cursor(dictionary=True)
         cursor.execute(query, params)
         return cursor.fetchall()
-    except Error:
+    except Error as error:
+        print(
+            f"MySQL query error: errno={error.errno}, "
+            f"sqlstate={error.sqlstate}, message={error.msg}",
+            flush=True
+        )
         raise HTTPException(status_code=500, detail="Database query failed.")
     finally:
         cursor.close()

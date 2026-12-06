@@ -10,6 +10,10 @@ export default defineConfig({
             '^/api(?:/|$)': {
                 target: process.env.BACKEND_PROXY_TARGET || 'http://127.0.0.1:8000',
                 rewrite: path => path.replace(/^\/api(?=\/|$)/, '')
+            },
+            '^/browse-api(?:/|$)': {
+                target: process.env.BACKEND_BROWSE_PROXY_TARGET || 'http://127.0.0.1:8001',
+                rewrite: path => path.replace(/^\\/browse-api(?=\\/|$)/, '')
             }
         }
     },

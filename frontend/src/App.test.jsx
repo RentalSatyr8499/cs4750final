@@ -2,11 +2,11 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import App from './App.jsx';
-import { getLab, getPostings, login } from '../api.js';
+import { getFacultyPostings, getLab, getPostings, login } from '../api.js';
 
 import { saveSession } from './session.js';
 
-vi.mock('../api.js', () => ({ getLab: vi.fn(), getPostings: vi.fn(), login: vi.fn(), createUser: vi.fn() }));
+vi.mock('../api.js', () => ({ getFacultyPostings: vi.fn(), getLab: vi.fn(), getPostings: vi.fn(), login: vi.fn(), createUser: vi.fn() }));
 
 beforeEach(() => saveSession({ user: { id: 1, email: 'student@virginia.edu', user_name: 'Test Student', role: 'student' } }));
 afterEach(() => {
@@ -122,4 +122,31 @@ test('loads linked lab details from the API and keeps the posting filter', async
     expect(screen.queryByRole('link', { name: 'Visit Lab Website' })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('link', { name: '← Browse Postings' }));
     expect(await screen.findByRole('searchbox', { name: 'Search', exact: true })).toHaveValue('imaging');
+});
+
+test('faculty can review applications and download an attached resume', async () => {
+    history.replaceState(null, '', '#my-postings');
+    saveSession({ user: { id: 8, email: 'faculty@virginia.edu', user_name: 'Test Faculty', role: 'faculty' } });
+    getPostings.mockResolvedValue([]);
+    getFacultyPostings.mockResolvedValue([{
+        post_id: 12,
+        title: 'Undergraduate Researcher',
+        term: 'Spring 2027',
+        applications: [{
+            user_id: 21,
+            student_name: 'Test Student',
+            student_email: 'student@virginia.edu',
+            status: 'submitted',
+            resume: 'JVBERi0x'
+        }]
+    }]);
+    render(<App />);
+
+    expect(await screen.findByRole('heading', { name: 'My Postings' })).toBeInTheDocument();
+    expect(screen.getByText('Undergraduate Researcher')).toBeInTheDocument();
+    expect(screen.getByText('Test Student')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Download resume' })).toHaveAttribute(
+        'href', 'data:application/pdf;base64,JVBERi0x'
+    );
+    expect(getFacultyPostings).toHaveBeenCalledWith(8);
 });

@@ -1,0 +1,99 @@
+import base64
+
+from fastapi import APIRouter, Body, HTTPException
+
+from .database import execute, fetch_all, fetch_one
+
+router = APIRouter()
+
+
+@router.post("/postings/{posting_id}/applications", status_code=201)
+def apply_to_posting(posting_id: int, data: dict = Body(...)):
+    user_id = data.get("user_id")
+
+    if not user_id:
+        raise HTTPException(status_code=422, detail="user_id is required.")
+
+    user = fetch_one(
+        "SELECT user_id FROM `Users` WHERE user_id = %s",
+        (user_id,)
+    )
+
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found.")
+
+    posting = fetch_one(
+        "SELECT post_id FROM `Post` WHERE post_id = %s",
+        (posting_id,)
+    )
+
+    if not posting:
+        raise HTTPException(status_code=404, detail="Posting not found.")
+
+    resume = data.get("resume", "")
+
+    if resume:
+        try:
+            resume = base64.b64decode(resume, validate=True)
+        except Exception:
+            raise HTTPException(status_code=422, detail="Resume must be valid Base64.")
+    else:
+        resume = b""
+
+    status = data.get("status", "submitted")
+
+    if not isinstance(status, str) or len(status) > 15:
+        raise HTTPException(status_code=422, detail="Invalid application status.")
+
+    execute(
+        """
+        INSERT INTO `Application`
+            (user_id, post_id, resume, status)
+        VALUES (%s, %s, %s, %s)
+        """,
+        (user_id, posting_id, resume, status)
+    )
+
+    application = fetch_one(
+        """
+        SELECT user_id, post_id, application_timestamp, status
+        FROM `Application`
+        WHERE user_id = %s AND post_id = %s
+        ORDER BY application_timestamp DESC
+        LIMIT 1
+        """,
+        (user_id, posting_id)
+    )
+
+    return application
+
+
+@router.get("/users/{user_id}/applications")
+def get_applications(user_id: int):
+    user = fetch_one(
+        "SELECT user_id FROM `Users` WHERE user_id = %s",
+        (user_id,)
+    )
+
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found.")
+
+    return fetch_all(
+        """
+        SELECT
+            a.user_id,
+            a.post_id,
+            a.post_id AS posting_id,
+            a.application_timestamp,
+            a.status,
+            p.post_title,
+            p.term,
+            p.compensation_type,
+            p.deadline
+        FROM `Application` a
+        JOIN `Post` p ON a.post_id = p.post_id
+        WHERE a.user_id = %s
+        ORDER BY a.application_timestamp DESC
+        """,
+        (user_id,)
+    )

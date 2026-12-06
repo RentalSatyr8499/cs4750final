@@ -3,6 +3,7 @@ import { getFaculty, getLab, getLabs, getPostings } from '../api.js';
 import ApplicationForm from './ApplicationForm.jsx';
 import CreatePosting from './CreatePosting.jsx';
 import Login from './Login.jsx';
+import StudentProfile from './StudentProfile.jsx';
 import { clearSession, getSession, saveSession } from './session.js';
 
 const initialFilters = { query: '', department: '', topic: '', term: '', compensation: '', sort: 'deadline' };
@@ -240,6 +241,7 @@ function FacultyProfile({ id }) {
 const currentRoute = () => {
     if (location.hash === '#login') return 'login';
     if (location.hash === '#create-posting') return 'create-posting';
+    if (location.hash === '#student-profile') return 'student-profile';
     if (location.hash === '#labs') return 'labs';
     const detail = location.hash.match(/^#((?:lab|faculty)\/[1-9]\d*)$/);
     return detail ? detail[1] : 'browse';
@@ -260,6 +262,7 @@ export default function App() {
     const creating = route === 'create-posting';
     const browse = route === 'browse';
     const [detail, id] = route.split('/');
+    const profile = route === 'student-profile';
 
     const signIn = next => {
         saveSession(next);
@@ -295,6 +298,7 @@ export default function App() {
                     <a href="#browse" aria-current={browse ? 'page' : undefined}>Browse Postings</a>
                     <a href="#labs" aria-current={(route === 'labs' || detail === 'lab') ? 'page' : undefined}>Research Labs</a>
                     {faculty && <a href="#create-posting" aria-current={creating ? 'page' : undefined}>Create Posting</a>}
+                    {user.role === 'student' && <a href="#student-profile" aria-current={profile ? 'page' : undefined}>My Profile</a>}
                 </nav>}
                 {user && <div className="account">
                     <span>{user.user_name || user.email}</span>
@@ -311,6 +315,9 @@ export default function App() {
                 {creating && (faculty
                     ? <CreatePosting email={user.email || user.user_email} onCreated={onPostingCreated} />
                     : <p role="alert">Only faculty can create postings.</p>)}
+                {profile && (user.role === 'student'
+                    ? <StudentProfile email={user.email || user.user_email} />
+                    : <p role="alert">Student accounts only.</p>)}
             </>}
         </main>
     </>;

@@ -104,6 +104,17 @@ export async function updateStudentProfile(userId, profileData) {
     });
 }
 
+export async function getOwnStudentProfile(credentials) {
+    return request("/student-profile", { method: "POST", body: JSON.stringify(credentials) });
+}
+
+export async function updateOwnStudentProfile(credentials, profile) {
+    return request("/student-profile", {
+        method: "PUT",
+        body: JSON.stringify({ ...credentials, profile })
+    });
+}
+
 // -----------------------------------------------------------------------------
 // Research Labs
 // -----------------------------------------------------------------------------

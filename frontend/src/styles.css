@@ -104,3 +104,8 @@ input, select, textarea { width: 100%; min-width: 0; min-height: 38px; border: 1
 
 .create-posting { max-width: 620px; }
 .create-posting textarea { resize: vertical; }
+
+.student-profile { max-width: 620px; }
+.student-profile textarea { resize: vertical; }
+.profile-skills { border: 1px solid var(--line); border-radius: 6px; padding: 12px; }
+.profile-skills .button { margin-top: 8px; }

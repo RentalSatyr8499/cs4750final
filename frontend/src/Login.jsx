@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import loadingVideo from './loading.mov?url';
 import { createUser, login } from '../api.js';
 
 const MIN_PASSWORD = 8;
@@ -81,6 +82,7 @@ export default function Login({ onSignIn }) {
                 </select>
             </label>}
             {error && <p className="auth-error" role="alert">{error}</p>}
+            {submitting && <div className="loading-state auth-loading"><video src={loadingVideo} autoPlay muted loop playsInline aria-hidden="true" /></div>}
             <button className="button primary" type="submit" disabled={submitting}>
                 {submitting ? (signup ? 'Creating account…' : 'Signing in…') : (signup ? 'Create account' : 'Sign in')}
             </button>

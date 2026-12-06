@@ -52,6 +52,7 @@ input, select { width: 100%; min-width: 0; min-height: 38px; border: 1px solid #
 .loading-result { flex-direction: column; justify-content: center; min-height: 190px; gap: 5px; }
 .loading-state { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 150px; }
 .loading-state video { display: block; width: min(220px, 55vw); max-height: 170px; object-fit: contain; }
+.auth-loading { min-height: 110px; }
 .button { display: inline-flex; align-items: center; width: fit-content; min-height: 36px; border: 1px solid #bbc8da; border-radius: 6px; background: white; color: var(--navy); padding: 6px 10px; font-size: .84rem; text-decoration: none; }
 .button:hover { background: #eef3f9; }
 .text-button { border: 0; padding: 0; background: transparent; color: var(--link); text-decoration: underline; font-size: .82rem; font-weight: 650; }

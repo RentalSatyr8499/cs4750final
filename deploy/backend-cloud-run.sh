@@ -10,7 +10,7 @@ instance="$project:$region:cs4750-instance"
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
 mkdir -p "$work/source/backend"
-cp backend/{main,database,research,users,applications,session}.py "$work/source/backend/"
+cp backend/{main,database,research,users,applications}.py "$work/source/backend/"
 cp backend/requirements.txt "$work/source/"
 cat > "$work/source/Dockerfile" <<'DOCKER'
 FROM python:3.12-slim

@@ -1,9 +1,8 @@
 import base64
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, HTTPException
 
 from .database import fetch_all, fetch_one
-from .session import require_user_session
 
 router = APIRouter()
 
@@ -254,9 +253,8 @@ def read_posting(posting_id: int):
     )
 
 
-@router.get("/faculty/me/postings/applications")
-def get_faculty_postings(identity: dict = Depends(require_user_session)):
-    user_id = identity["user_id"]
+@router.get("/faculty/{user_id}/postings/applications")
+def get_faculty_postings(user_id: int):
     faculty = fetch_one(
         "SELECT user_id, role FROM `Users` WHERE user_id = %s",
         (user_id,)

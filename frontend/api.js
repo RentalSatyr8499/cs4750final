@@ -180,6 +180,6 @@ export async function getApplications(userId) {
  * Retrieves a faculty member's postings and the applications submitted to them.
  * Resumes are returned as Base64 so the browser can offer a download.
  */
-export async function getFacultyPostings(userId) {
-    return request(`/faculty/${userId}/postings/applications`);
+export async function getFacultyPostings() {
+    return request('/faculty/me/postings/applications');
 }

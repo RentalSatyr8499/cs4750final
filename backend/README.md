@@ -3,7 +3,9 @@
 FastAPI service for users, student profiles, research labs, postings, and
 applications. The ASGI entry point is `backend.main:app`. Database settings
 are loaded from environment variables (or `.env`): `DB_HOST`, `DB_PORT`,
-`DB_NAME`, `DB_USER`, and `DB_PASSWORD`.
+`DB_NAME`, `DB_USER`, and `DB_PASSWORD`. Signed faculty sessions also require
+`SESSION_SIGNING_KEY`; use a persistent random value locally and the
+`research-board-session-signing-key` Secret Manager secret on Cloud Run.
 
 ## Files and methods
 

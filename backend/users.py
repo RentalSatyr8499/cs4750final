@@ -6,10 +6,11 @@ import uuid
 from fastapi import APIRouter, Body, HTTPException
 from mysql.connector import Error
 
-from .database import connect_db, execute, fetch_all, fetch_one
+from .database import connect_db, fetch_all, fetch_one
 
 router = APIRouter()
 login_router = APIRouter()
+student_router = APIRouter()
 
 PASSWORD_ITERATIONS = 600000
 
@@ -224,6 +225,29 @@ def create_student(data: dict = Body(...)):
     })
 
 
+def authenticated_student(data):
+    user = login(data)
+    if user["role"] != "student":
+        raise HTTPException(status_code=403, detail="Student accounts only.")
+    return user["id"]
+
+
+@student_router.post("/student-profile")
+def read_own_student_profile(data: dict = Body(...)):
+    return get_student_profile(authenticated_student(data))
+
+
+@student_router.put("/student-profile")
+def update_own_student_profile(data: dict = Body(...)):
+    user_id = authenticated_student(data)
+    profile = data.get("profile")
+    if not isinstance(profile, dict):
+        raise HTTPException(status_code=422, detail="Profile fields are required.")
+
+    editable = ("degree_level", "year", "major", "gpa", "weekly_availability", "bio", "skills")
+    return update_student_profile(user_id, {key: profile[key] for key in editable if key in profile})
+
+
 @router.get("/students/{user_id}")
 def read_student_profile(user_id: int):
     return get_student_profile(user_id)
@@ -238,17 +262,6 @@ def update_student_profile(user_id: int, data: dict = Body(...)):
 
     if not user:
         raise HTTPException(status_code=404, detail="User not found.")
-
-    profile = fetch_one(
-        "SELECT user_id FROM `Student` WHERE user_id = %s",
-        (user_id,)
-    )
-
-    if not profile:
-        execute(
-            "INSERT INTO `Student` (user_id) VALUES (%s)",
-            (user_id,)
-        )
 
     fields = {
         "degree_level": "degree_level",
@@ -266,51 +279,44 @@ def update_student_profile(user_id: int, data: dict = Body(...)):
         if key in data:
             updates[column] = data[key]
 
-    if updates:
-        assignments = ", ".join(f"`{key}` = %s" for key in updates)
-        values = list(updates.values()) + [user_id]
+    skills = data.get("skills")
+    if "skills" in data and (
+        not isinstance(skills, list)
+        or not all(isinstance(skill, str) and 0 < len(skill) <= 50 for skill in skills)
+    ):
+        raise HTTPException(status_code=422, detail="Invalid skills list.")
 
-        execute(
-            f"UPDATE `Student` SET {assignments} WHERE user_id = %s",
-            tuple(values)
+    connection = connect_db()
+    cursor = None
+    try:
+        cursor = connection.cursor()
+        cursor.execute(
+            """
+            INSERT INTO `Student` (user_id) VALUES (%s)
+            ON DUPLICATE KEY UPDATE user_id = user_id
+            """,
+            (user_id,),
         )
-
-    if "skills" in data:
-        skills = data["skills"]
-
-        if not isinstance(skills, list) or not all(
-            isinstance(skill, str) and 0 < len(skill) <= 50
-            for skill in skills
-        ):
-            raise HTTPException(status_code=422, detail="Invalid skills list.")
-
-        connection = connect_db()
-
-        try:
-            cursor = connection.cursor()
-
+        if updates:
+            assignments = ", ".join(f"`{key}` = %s" for key in updates)
             cursor.execute(
-                "DELETE FROM `Student_Skill` WHERE user_id = %s",
-                (user_id,)
+                f"UPDATE `Student` SET {assignments} WHERE user_id = %s",
+                (*updates.values(), user_id),
             )
-
-            for skill in set(skills):
-                cursor.execute(
-                    """
-                    INSERT INTO `Student_Skill` (user_id, skill_name)
-                    VALUES (%s, %s)
-                    """,
-                    (user_id, skill)
+        if skills is not None:
+            cursor.execute("DELETE FROM `Student_Skill` WHERE user_id = %s", (user_id,))
+            if skills:
+                cursor.executemany(
+                    "INSERT INTO `Student_Skill` (user_id, skill_name) VALUES (%s, %s)",
+                    [(user_id, skill) for skill in dict.fromkeys(skills)],
                 )
-
-            connection.commit()
-
-        except Error:
-            connection.rollback()
-            raise HTTPException(status_code=500, detail="Could not update skills.")
-
-        finally:
+        connection.commit()
+    except Error:
+        connection.rollback()
+        raise HTTPException(status_code=500, detail="Could not update student profile.")
+    finally:
+        if cursor is not None:
             cursor.close()
-            connection.close()
+        connection.close()
 
     return get_student_profile(user_id)

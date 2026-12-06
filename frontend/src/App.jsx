@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { getLab, getLabs, getPostings } from '../api.js';
 import Login from './Login.jsx';
+import StudentProfile from './StudentProfile.jsx';
 import { clearSession, getSession, saveSession } from './session.js';
 
 const initialFilters = { query: '', department: '', topic: '', term: '', compensation: '', sort: 'deadline' };
@@ -194,6 +195,7 @@ function LabDetail({ id }) {
 
 const currentRoute = () => {
     if (location.hash === '#login') return 'login';
+    if (location.hash === '#student-profile') return 'student-profile';
     if (location.hash === '#labs') return 'labs';
     const lab = location.hash.match(/^#lab\/([1-9]\d*)$/);
     return lab ? lab[1] : 'browse';
@@ -211,6 +213,7 @@ export default function App() {
         return () => window.removeEventListener('hashchange', handleHash);
     }, []);
     const browse = route === 'browse';
+    const profile = route === 'student-profile';
 
     const signIn = next => {
         saveSession(next);
@@ -238,7 +241,8 @@ export default function App() {
                 </a>
                 {user && <nav aria-label="Primary">
                     <a href="#browse" aria-current={browse ? 'page' : undefined}>Browse Postings</a>
-                    <a href="#labs" aria-current={!browse && !showLogin ? 'page' : undefined}>Research Labs</a>
+                    <a href="#labs" aria-current={!browse && !showLogin && !profile ? 'page' : undefined}>Research Labs</a>
+                    {user.role === 'student' && <a href="#student-profile" aria-current={profile ? 'page' : undefined}>My Profile</a>}
                 </nav>}
                 {user && <div className="account">
                     <span>{user.user_name || user.email}</span>
@@ -250,7 +254,10 @@ export default function App() {
             {showLogin ? <Login onSignIn={signIn} /> : <>
                 <Browse hidden={!browse} />
                 {route === 'labs' && <Labs />}
-                {!browse && route !== 'labs' && <LabDetail key={route} id={route} />}
+                {profile && (user.role === 'student'
+                    ? <StudentProfile email={user.email || user.user_email} />
+                    : <p role="alert">Student accounts only.</p>)}
+                {!browse && !profile && route !== 'labs' && <LabDetail key={route} id={route} />}
             </>}
         </main>
     </>;

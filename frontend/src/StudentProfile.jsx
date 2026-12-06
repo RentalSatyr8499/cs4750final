@@ -1,0 +1,94 @@
+import { useState } from 'react';
+import { getOwnStudentProfile, updateOwnStudentProfile } from '../api.js';
+
+const fields = [
+    ['degree_level', 'Degree level', 'text'],
+    ['year', 'Year', 'number', { min: 1 }],
+    ['major', 'Major', 'text'],
+    ['gpa', 'GPA', 'number', { min: 0, max: 4, step: '0.01' }],
+    ['weekly_availability', 'Weekly availability (hours)', 'number', { min: 0, max: 168 }],
+];
+
+export default function StudentProfile({ email }) {
+    const [profile, setProfile] = useState(null);
+    const [skills, setSkills] = useState([]);
+    const [skill, setSkill] = useState('');
+    const [pending, setPending] = useState(false);
+    const [error, setError] = useState('');
+    const [saved, setSaved] = useState(false);
+
+    function addSkill() {
+        const name = skill.trim();
+        if (name && !skills.some(value => value.toLowerCase() === name.toLowerCase())) {
+            setSkills(previous => [...previous, name]);
+            setSaved(false);
+        }
+        setSkill('');
+    }
+
+    async function submit(event) {
+        event.preventDefault();
+        if (pending) return;
+
+        const form = event.currentTarget;
+        const { password, ...values } = Object.fromEntries(new FormData(form));
+        form.elements.password.value = '';
+        setError('');
+        setSaved(false);
+        setPending(true);
+        try {
+            const credentials = { email, password };
+            const next = profile
+                ? await updateOwnStudentProfile(credentials, {
+                    ...values,
+                    ...Object.fromEntries(fields.filter(([, , type]) => type === 'number')
+                        .map(([key]) => [key, values[key] === '' ? null : Number(values[key])])),
+                    skills,
+                })
+                : await getOwnStudentProfile(credentials);
+            setProfile(next);
+            setSkills(next.skills);
+            setSaved(Boolean(profile));
+        } catch (error) {
+            setError(error.message);
+        } finally {
+            setPending(false);
+        }
+    }
+
+    return <section className="student-profile">
+        <header className="page-header"><h1>Student Profile</h1></header>
+        <form className="surface auth-form" aria-label="Student profile" onSubmit={submit} onChange={() => setSaved(false)}>
+            {profile && <>
+                {fields.map(([key, label, type, options]) => <label key={key}>{label}
+                    <input name={key} type={type} defaultValue={profile[key] ?? ''} {...options} />
+                </label>)}
+                <label>Bio<textarea name="bio" rows="4" defaultValue={profile.bio ?? ''} /></label>
+                <fieldset className="profile-skills">
+                    <legend>Skills</legend>
+                    {skills.length > 0 && <ul>{skills.map(name => <li key={name}>
+                        {name} <button type="button" className="text-button" aria-label={'Remove ' + name}
+                            onClick={() => {
+                                setSkills(previous => previous.filter(value => value !== name));
+                                setSaved(false);
+                            }}>Remove</button>
+                    </li>)}</ul>}
+                    <label>Add a skill<input maxLength="50" value={skill} onChange={event => setSkill(event.target.value)}
+                        onKeyDown={event => {
+                            if (event.key === 'Enter') {
+                                event.preventDefault();
+                                addSkill();
+                            }
+                        }} /></label>
+                    <button type="button" className="button" onClick={addSkill}>Add Skill</button>
+                </fieldset>
+            </>}
+            <label>Confirm password<input name="password" type="password" autoComplete="current-password" required /></label>
+            {error && <p className="auth-error" role="alert">{error}</p>}
+            {saved && <p role="status">Profile saved.</p>}
+            <button type="submit" className="button primary" disabled={pending}>
+                {pending ? 'Please wait…' : profile ? 'Save Profile' : 'Open Profile'}
+            </button>
+        </form>
+    </section>;
+}

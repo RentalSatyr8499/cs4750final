@@ -298,12 +298,50 @@ def update_student_profile(user_id: int, data: dict = Body(...)):
         if key in data:
             updates[column] = data[key]
 
+    degree_level = updates.get("degree_level")
+    if degree_level is not None and degree_level not in ("undergraduate", "graduate"):
+        raise HTTPException(
+            status_code=422,
+            detail="Degree level must be Undergraduate or Graduate."
+        )
+
+    year = updates.get("year")
+    if year is not None and (isinstance(year, bool) or not isinstance(year, int) or year < 1):
+        raise HTTPException(status_code=422, detail="Year must be a positive whole number.")
+
+    gpa = updates.get("gpa")
+    if gpa is not None and (
+        isinstance(gpa, bool) or not isinstance(gpa, (int, float)) or not 0 <= gpa <= 4
+    ):
+        raise HTTPException(status_code=422, detail="GPA must be between 0 and 4.")
+
+    availability = updates.get("weekly_availability")
+    if availability is not None and (
+        isinstance(availability, bool) or not isinstance(availability, int)
+        or not 1 <= availability <= 168
+    ):
+        raise HTTPException(
+            status_code=422,
+            detail="Weekly availability must be a whole number from 1 to 168."
+        )
+
+    major = updates.get("major")
+    if major is not None and (not isinstance(major, str) or len(major) > 100):
+        raise HTTPException(status_code=422, detail="Major must be 100 characters or fewer.")
+
+    bio = updates.get("bio")
+    if bio is not None and not isinstance(bio, str):
+        raise HTTPException(status_code=422, detail="Bio must be text.")
+
     skills = data.get("skills")
     if "skills" in data and (
         not isinstance(skills, list)
-        or not all(isinstance(skill, str) and 0 < len(skill) <= 50 for skill in skills)
+        or not all(isinstance(skill, str) and 0 < len(skill.strip()) <= 50 for skill in skills)
     ):
-        raise HTTPException(status_code=422, detail="Invalid skills list.")
+        raise HTTPException(
+            status_code=422,
+            detail="Each skill must contain 1 to 50 non-whitespace characters."
+        )
 
     connection = connect_db()
     cursor = None

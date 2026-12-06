@@ -142,6 +142,17 @@ export async function getFaculty(userId) {
     return request(`/faculty/${userId}`);
 }
 
+export async function getOwnFacultyProfile() {
+    return request('/faculty-profile');
+}
+
+export async function updateOwnFacultyProfile(profile) {
+    return request('/faculty-profile', {
+        method: 'PUT',
+        body: JSON.stringify({ profile })
+    });
+}
+
 // -----------------------------------------------------------------------------
 // Research Postings
 // -----------------------------------------------------------------------------

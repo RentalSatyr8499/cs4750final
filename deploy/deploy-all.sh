@@ -20,12 +20,36 @@ echo "========================================"
 echo "Deploying Research Board backend"
 echo "========================================"
 
-for command in gcloud curl python3; do
+for command in gcloud curl python3 node npm firebase; do
     if ! command -v "$command" >/dev/null 2>&1; then
         echo "ERROR: $command is not installed."
         exit 1
     fi
 done
+
+echo ""
+echo "Checking Node.js version..."
+
+node -e '
+const [major, minor] = process.versions.node.split(".").map(Number);
+if (!((major === 22 && minor >= 12) || major >= 24)) {
+    console.error("ERROR: Frontend requires Node.js 22.12+ or 24+.");
+    process.exit(1);
+}
+'
+
+echo ""
+echo "Building frontend..."
+
+npm ci --prefix frontend
+npm run build --prefix frontend
+
+if [[ ! -s frontend/dist/index.html ]]; then
+    echo "ERROR: Frontend build did not produce frontend/dist/index.html."
+    exit 1
+fi
+
+echo "Frontend build completed."
 
 echo ""
 echo "1. Checking required secrets..."
@@ -225,3 +249,15 @@ echo "========================================"
 echo "Revision: $REVISION"
 echo "Candidate URL: $CANDIDATE_URL"
 echo "Production URL: $(gcloud run services describe "$SERVICE" --project="$PROJECT" --region="$REGION" --format='value(status.url)')"
+
+echo ""
+echo "12. Deploying frontend to Firebase Hosting..."
+
+firebase deploy     --only hosting     --project "$PROJECT"     --non-interactive
+
+echo ""
+echo "========================================"
+echo "Full application deployment successful!"
+echo "========================================"
+echo "Backend: $SERVICE"
+echo "Frontend: Firebase Hosting"

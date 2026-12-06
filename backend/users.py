@@ -3,11 +3,11 @@ import hmac
 import secrets
 import uuid
 
-from fastapi import APIRouter, Body, HTTPException
+from fastapi import APIRouter, Body, Depends, HTTPException
 from mysql.connector import Error
 
 from .database import connect_db, fetch_all, fetch_one
-from .session import session_signer
+from .session import require_user_session, session_signer
 
 router = APIRouter()
 login_router = APIRouter()
@@ -149,7 +149,9 @@ def authenticate_user(email, password):
 def create_user(data: dict = Body(...)):
     email = data.get("email", data.get("user_email"))
     password = data.get("password")
-    role = "student"
+    role = str(data.get("role", "student")).lower()
+    if role not in ("student", "faculty"):
+        raise HTTPException(status_code=422, detail="Role must be student or faculty.")
 
     if not email or not password:
         raise HTTPException(
@@ -191,10 +193,16 @@ def create_user(data: dict = Body(...)):
 
         user_id = cursor.lastrowid
 
-        cursor.execute(
-            "INSERT INTO `Student` (user_id) VALUES (%s)",
-            (user_id,)
-        )
+        if role == "student":
+            cursor.execute(
+                "INSERT INTO `Student` (user_id) VALUES (%s)",
+                (user_id,)
+            )
+        else:
+            cursor.execute(
+                "INSERT INTO `Faculty` (user_id, faculty_openalex_id) VALUES (%s, NULL)",
+                (user_id,)
+            )
 
         connection.commit()
 
@@ -226,31 +234,34 @@ def create_student(data: dict = Body(...)):
         "email": data.get("email", data.get("user_email")),
         "password": data.get("password"),
         "user_name": data.get("user_name"),
+        "computing_id": data.get("computing_id"),
+        "role": data.get("role", "student"),
     })
 
 
-def authenticated_student(data):
-    user = authenticate_user(data.get("email"), data.get("password"))
-    if (user["role"] or "").lower() != "student":
+def authenticated_student(identity):
+    if identity.get("role") != "student":
         raise HTTPException(status_code=403, detail="Student accounts only.")
-    return user["id"]
+    return identity["user_id"]
 
 
-@student_router.post("/student-profile")
-def read_own_student_profile(data: dict = Body(...)):
-    return get_student_profile(authenticated_student(data))
+@student_router.get("/student-profile")
+def read_own_student_profile(identity: dict = Depends(require_user_session)):
+    return get_student_profile(authenticated_student(identity))
 
 
 @student_router.put("/student-profile")
-def update_own_student_profile(data: dict = Body(...)):
-    user_id = authenticated_student(data)
+def update_own_student_profile(
+    data: dict = Body(...),
+    identity: dict = Depends(require_user_session)
+):
+    user_id = authenticated_student(identity)
     profile = data.get("profile")
     if not isinstance(profile, dict):
         raise HTTPException(status_code=422, detail="Profile fields are required.")
 
     editable = ("degree_level", "year", "major", "gpa", "weekly_availability", "bio", "skills")
     return update_student_profile(user_id, {key: profile[key] for key in editable if key in profile})
-
 
 @router.get("/students/{user_id}")
 def read_student_profile(user_id: int):

@@ -5,7 +5,7 @@ const MIN_PASSWORD = 8;
 
 export default function Login({ onSignIn }) {
     const [mode, setMode] = useState('signin');
-    const [form, setForm] = useState({ user_name: '', email: '', password: '', confirm: '', role: form.role });
+    const [form, setForm] = useState({ user_name: '', email: '', password: '', confirm: '', role: 'student' });
     const [error, setError] = useState('');
     const [submitting, setSubmitting] = useState(false);
     const signup = mode === 'signup';
@@ -39,7 +39,7 @@ export default function Login({ onSignIn }) {
                     email,
                     password: form.password,
                     user_name: form.user_name.trim() || undefined,
-                    role: 'student'
+                    role: form.role
                 });
             }
             onSignIn(await login(email, form.password));

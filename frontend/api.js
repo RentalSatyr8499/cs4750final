@@ -127,6 +127,10 @@ export async function getLab(labId) {
     return request(`/labs/${labId}`);
 }
 
+export async function getFaculty(userId) {
+    return request(`/faculty/${userId}`);
+}
+
 // -----------------------------------------------------------------------------
 // Research Postings
 // -----------------------------------------------------------------------------

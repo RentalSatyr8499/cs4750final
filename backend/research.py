@@ -191,6 +191,35 @@ def get_postings(filters=None):
     return fetch_all(query, tuple(params))
 
 
+@router.get("/faculty/{user_id}")
+def faculty_profile(user_id: int):
+    rows = fetch_all(
+        """
+        SELECT u.user_name AS name, l.lab_id AS id, l.lab_name AS lab_name,
+               l.research_topic AS topic
+        FROM `Users` u
+        LEFT JOIN `Leads` ld ON ld.user_id = u.user_id
+        LEFT JOIN `Lab` l ON l.lab_id = ld.lab_id
+        WHERE u.user_id = %s AND (
+            ld.lab_id IS NOT NULL OR EXISTS (
+                SELECT 1 FROM `Post` p WHERE p.user_id = u.user_id
+            )
+        )
+        ORDER BY l.lab_name, l.lab_id
+        """,
+        (user_id,),
+    )
+    if not rows:
+        raise HTTPException(status_code=404, detail="Faculty profile not found")
+    return {
+        "name": rows[0]["name"],
+        "labs": [
+            {"id": row["id"], "name": row["lab_name"], "topic": row["topic"]}
+            for row in rows if row["id"] is not None
+        ],
+    }
+
+
 @router.get("/labs")
 def list_labs(
     department: str = None,

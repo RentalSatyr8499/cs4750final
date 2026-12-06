@@ -36,6 +36,7 @@ def health():
 api.include_router(research.router)
 api.include_router(users.login_router)
 api.include_router(users.student_router)
+api.include_router(users.faculty_router)
 if public_api_only:
     api.add_api_route("/users", users.create_student, methods=["POST"], status_code=201)
     api.include_router(applications.submission_router)

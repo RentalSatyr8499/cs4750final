@@ -18,8 +18,8 @@ if public_api_only:
             "https://cs4750-final-45123.web.app",
             "https://cs4750-final-45123.firebaseapp.com",
         ],
-        allow_methods=["GET", "POST"],
-        allow_headers=["Content-Type"],
+        allow_methods=["GET", "POST", "PUT"],
+        allow_headers=["Content-Type", "Authorization"],
     )
 
 
@@ -35,8 +35,10 @@ def health():
 
 api.include_router(research.router)
 api.include_router(users.login_router)
+api.include_router(users.student_router)
 if public_api_only:
     api.add_api_route("/users", users.create_student, methods=["POST"], status_code=201)
+    api.include_router(applications.submission_router)
 else:
     api.include_router(users.router)
     api.include_router(applications.router)

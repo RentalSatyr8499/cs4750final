@@ -55,12 +55,18 @@ export default function Login({ onSignIn }) {
         <header className="page-header">
             <h1>{signup ? 'Create an account' : 'Sign in'}</h1>
             <p>{signup
-                ? 'Students can sign up to browse and apply to research positions.'
+                ? 'Create a student or faculty account to use the UVA Research Board.'
                 : 'Sign in to browse research opportunities across UVA.'}</p>
         </header>
         <form className="surface auth-form" onSubmit={submit}>
             {signup && <label>Name
                 <input name="user_name" value={form.user_name} onChange={update} autoComplete="name" />
+            </label>}
+            {signup && <label>Account type
+                <select name="role" value={form.role} onChange={update}>
+                    <option value="student">Student</option>
+                    <option value="faculty">Teacher / Faculty</option>
+                </select>
             </label>}
             <label>Email
                 <input name="email" type="email" value={form.email} onChange={update} autoComplete="email" required />
@@ -73,12 +79,6 @@ export default function Login({ onSignIn }) {
             {signup && <label>Confirm password
                 <input name="confirm" type="password" value={form.confirm} onChange={update}
                     autoComplete="new-password" required />
-            </label>}
-            {signup && <label>Account type
-                <select name="role" value={form.role} onChange={update} required>
-                    <option value="student">Student</option>
-                    <option value="faculty">Faculty</option>
-                </select>
             </label>}
             {error && <p className="auth-error" role="alert">{error}</p>}
             <button className="button primary" type="submit" disabled={submitting}>

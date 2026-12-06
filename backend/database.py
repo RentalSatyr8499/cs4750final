@@ -44,7 +44,12 @@ def fetch_all(query, params=()):
         cursor = connection.cursor(dictionary=True)
         cursor.execute(query, params)
         return cursor.fetchall()
-    except Error:
+    except Error as error:
+        print(
+            f"MySQL query error: errno={error.errno}, "
+            f"sqlstate={error.sqlstate}, message={error.msg}",
+            flush=True
+        )
         raise HTTPException(status_code=500, detail="Database query failed.")
     finally:
         cursor.close()
@@ -68,6 +73,15 @@ def execute(query, params=()):
 
     except Error as error:
         connection.rollback()
+
+        if error.errno == 1644 and error.sqlstate == "45000" and error.msg in (
+            "Posting is closed",
+            "Already applied to this posting",
+        ):
+            raise HTTPException(status_code=409, detail=error.msg) from error
+
+        if error.sqlstate == "45000" and error.msg == "Deadline cannot be in the past":
+            raise HTTPException(status_code=422, detail=error.msg)
 
         if error.errno == 1062:
             raise HTTPException(status_code=409, detail="Resource already exists.")

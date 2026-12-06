@@ -1,12 +1,14 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import App from './App.jsx';
-import { getLab, getPostings, login } from '../api.js';
-
+import { createPosting, getFaculty, getLab, getOwnStudentProfile, getPostings, login, updateOwnStudentProfile } from '../api.js';
 import { saveSession } from './session.js';
 
-vi.mock('../api.js', () => ({ getLab: vi.fn(), getPostings: vi.fn(), login: vi.fn(), createUser: vi.fn() }));
+vi.mock('../api.js', () => ({
+    createPosting: vi.fn(), getFaculty: vi.fn(), getLab: vi.fn(), getOwnStudentProfile: vi.fn(),
+    getPostings: vi.fn(), login: vi.fn(), updateOwnStudentProfile: vi.fn(), createUser: vi.fn(),
+}));
 
 beforeEach(() => saveSession({ user: { id: 1, email: 'student@virginia.edu', user_name: 'Test Student', role: 'student' } }));
 afterEach(() => {
@@ -122,4 +124,84 @@ test('loads linked lab details from the API and keeps the posting filter', async
     expect(screen.queryByRole('link', { name: 'Visit Lab Website' })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('link', { name: '← Browse Postings' }));
     expect(await screen.findByRole('searchbox', { name: 'Search', exact: true })).toHaveValue('imaging');
+});
+
+test('opens the posting owner profile and links to affiliated labs', async () => {
+    getPostings.mockResolvedValue([{ title: 'Research assistant', user_id: 7, owner_name: 'Alex Rivera' }]);
+    getFaculty.mockResolvedValue({ name: 'Alex Rivera', labs: [{ id: 12, name: 'Vision Lab', topic: 'Computer vision' }] });
+    render(<App />);
+
+    await userEvent.click(await screen.findByRole('link', { name: 'Alex Rivera' }));
+    expect(await screen.findByRole('heading', { name: 'Alex Rivera' })).toBeInTheDocument();
+    expect(getFaculty).toHaveBeenCalledWith('7');
+    expect(screen.getByRole('link', { name: 'Vision Lab' })).toHaveAttribute('href', '#lab/12');
+    expect(screen.getByText('Computer vision')).toBeInTheDocument();
+});
+
+test('faculty can publish a posting and see it in the refreshed feed', async () => {
+    saveSession({ user: { email: 'faculty@virginia.edu', role: 'faculty' } });
+    getPostings.mockResolvedValueOnce([]).mockResolvedValue([{ title: 'Vision research' }]);
+    createPosting.mockResolvedValue({ id: 1 });
+    render(<App />);
+
+    await userEvent.click(screen.getByRole('link', { name: 'Create Posting' }));
+    const form = within(await screen.findByRole('form', { name: 'Create posting' }));
+    await userEvent.type(form.getByLabelText('Title'), 'Vision research');
+    await userEvent.type(form.getByLabelText('Description'), 'Study computer vision');
+    await userEvent.type(form.getByLabelText('Term'), 'Fall 2099');
+    await userEvent.selectOptions(form.getByLabelText('Compensation'), 'paid');
+    await userEvent.type(form.getByLabelText('Weekly hours'), '10');
+    await userEvent.type(form.getByLabelText('Deadline'), '2099-10-01');
+    await userEvent.type(form.getByLabelText('Confirm password'), 'test-password');
+    await userEvent.click(form.getByRole('button', { name: 'Publish Posting' }));
+
+    expect(await screen.findByRole('heading', { name: 'Vision research' })).toBeInTheDocument();
+    expect(createPosting).toHaveBeenCalledWith(expect.objectContaining({
+        title: 'Vision research', weekly_hours: 10, email: 'faculty@virginia.edu', password: 'test-password',
+    }));
+});
+
+test('students cannot open the create posting form from a direct link', async () => {
+    history.replaceState(null, '', '#create-posting');
+    getPostings.mockResolvedValue([]);
+    render(<App />);
+
+    expect(await screen.findByText('Only faculty can create postings.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Publish Posting' })).not.toBeInTheDocument();
+});
+
+test('opens and updates the signed-in student profile', async () => {
+    getPostings.mockResolvedValue([]);
+    getOwnStudentProfile.mockResolvedValue({ major: 'Math', skills: ['Java'] });
+    updateOwnStudentProfile.mockResolvedValue({ major: 'Computer Science', skills: ['Python'] });
+    render(<App />);
+
+    await userEvent.click(screen.getByRole('link', { name: 'My Profile' }));
+    await userEvent.type(await screen.findByLabelText('Confirm password'), 'test-password');
+    await userEvent.click(screen.getByRole('button', { name: 'Open Profile' }));
+    const major = await screen.findByLabelText('Major');
+    expect(major).toHaveValue('Math');
+    await userEvent.clear(major);
+    await userEvent.type(major, 'Computer Science');
+    await userEvent.click(screen.getByRole('button', { name: 'Remove Java' }));
+    await userEvent.type(screen.getByLabelText('Add a skill'), 'Python');
+    await userEvent.click(screen.getByRole('button', { name: 'Add Skill' }));
+    await userEvent.type(screen.getByLabelText('Confirm password'), 'test-password');
+    await userEvent.click(screen.getByRole('button', { name: 'Save Profile' }));
+
+    expect(await screen.findByText('Profile saved.')).toBeInTheDocument();
+    expect(updateOwnStudentProfile).toHaveBeenCalledWith(
+        { email: 'student@virginia.edu', password: 'test-password' },
+        expect.objectContaining({ major: 'Computer Science', skills: ['Python'] }),
+    );
+});
+
+test('faculty cannot open the student profile from a direct link', async () => {
+    saveSession({ user: { id: 2, role: 'faculty' } });
+    history.replaceState(null, '', '#student-profile');
+    getPostings.mockResolvedValue([]);
+    render(<App />);
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Student accounts only.');
+    expect(getOwnStudentProfile).not.toHaveBeenCalled();
 });

@@ -1,6 +1,11 @@
-from fastapi import APIRouter, HTTPException
+from datetime import date
+from typing import Literal
 
-from .database import fetch_all, fetch_one
+from fastapi import APIRouter, Body, HTTPException
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
+
+from .database import execute, fetch_all, fetch_one
+from .users import authenticate_user
 
 router = APIRouter()
 
@@ -191,6 +196,32 @@ def get_postings(filters=None):
     return fetch_all(query, tuple(params))
 
 
+@router.get("/faculty/{user_id}")
+def faculty_profile(user_id: int):
+    rows = fetch_all(
+        """
+        SELECT u.user_name AS name, l.lab_id AS id, l.lab_name AS lab_name,
+               l.research_topic AS topic
+        FROM `Users` u
+        JOIN `Faculty` f ON f.user_id = u.user_id
+        LEFT JOIN `Leads` ld ON ld.user_id = u.user_id
+        LEFT JOIN `Lab` l ON l.lab_id = ld.lab_id
+        WHERE u.user_id = %s
+        ORDER BY l.lab_name, l.lab_id
+        """,
+        (user_id,),
+    )
+    if not rows:
+        raise HTTPException(status_code=404, detail="Faculty profile not found")
+    return {
+        "name": rows[0]["name"],
+        "labs": [
+            {"id": row["id"], "name": row["lab_name"], "topic": row["topic"]}
+            for row in rows if row["id"] is not None
+        ],
+    }
+
+
 @router.get("/labs")
 def list_labs(
     department: str = None,
@@ -233,6 +264,46 @@ def list_postings(
         "term": term,
         "compensation": compensation or compensation_type
     })
+
+
+class PostingInput(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    title: str = Field(min_length=1)
+    description: str = Field(min_length=1)
+    term: str = Field(min_length=1)
+    compensation_type: Literal["paid", "credit"]
+    weekly_hours: int = Field(ge=1, le=168)
+    deadline: date
+    prerequisites: str = ""
+
+
+@router.post("/postings", status_code=201)
+def create_posting(data: dict = Body(...)):
+    user = authenticate_user(data.get("email"), data.get("password"))
+    if user["role"] != "faculty":
+        raise HTTPException(status_code=403, detail="Only faculty can create postings.")
+
+    try:
+        posting = PostingInput.model_validate(data)
+    except ValidationError:
+        raise HTTPException(status_code=422, detail="Check the posting fields and try again.") from None
+    if posting.deadline < date.today():
+        raise HTTPException(status_code=422, detail="Deadline cannot be in the past")
+
+    posting_id = execute(
+        """
+        INSERT INTO `Post` (
+            user_id, post_title, description, term, compensation_type,
+            weekly_hours, deadline, prerequisites, post_status, post_timestamp
+        ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, 'active', CURRENT_TIMESTAMP)
+        """,
+        (
+            user["user_id"], posting.title, posting.description, posting.term,
+            posting.compensation_type, posting.weekly_hours, posting.deadline, posting.prerequisites,
+        ),
+    )
+    return {"id": posting_id}
 
 
 @router.get("/postings/{posting_id}")

@@ -104,6 +104,17 @@ export async function updateStudentProfile(userId, profileData) {
     });
 }
 
+export async function getOwnStudentProfile() {
+    return request("/student-profile");
+}
+
+export async function updateOwnStudentProfile(profile) {
+    return request("/student-profile", {
+        method: "PUT",
+        body: JSON.stringify({ profile })
+    });
+}
+
 // -----------------------------------------------------------------------------
 // Research Labs
 // -----------------------------------------------------------------------------
@@ -127,6 +138,10 @@ export async function getLab(labId) {
     return request(`/labs/${labId}`);
 }
 
+export async function getFaculty(userId) {
+    return request(`/faculty/${userId}`);
+}
+
 // -----------------------------------------------------------------------------
 // Research Postings
 // -----------------------------------------------------------------------------
@@ -139,6 +154,10 @@ export async function getLab(labId) {
 export async function getPostings(filters = {}) {
     const params = new URLSearchParams(filters);
     return request(`/postings?${params}`);
+}
+
+export async function createPosting(data) {
+    return request("/postings", { method: "POST", body: JSON.stringify(data) });
 }
 
 /*

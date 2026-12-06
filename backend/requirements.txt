@@ -2,3 +2,4 @@ fastapi
 uvicorn
 mysql-connector-python
 python-dotenv
+itsdangerous>=2.2,<3

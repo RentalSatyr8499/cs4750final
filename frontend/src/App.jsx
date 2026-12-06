@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
-import { getLab, getLabs, getPostings } from '../api.js';
+import { getFaculty, getLab, getLabs, getPostings } from '../api.js';
+import ApplicationForm from './ApplicationForm.jsx';
+import CreatePosting from './CreatePosting.jsx';
 import Login from './Login.jsx';
+import StudentProfile from './StudentProfile.jsx';
 import { clearSession, getSession, saveSession } from './session.js';
 
 const initialFilters = { query: '', department: '', topic: '', term: '', compensation: '', sort: 'deadline' };
@@ -68,17 +71,24 @@ function PageHeading({ title, children }) {
     return <header className="page-header"><h1>{title}</h1>{children && <p>{children}</p>}</header>;
 }
 
-function PostingDetails({ posting }) {
+function PostingDetails({ posting, session, submitted, onSubmitted }) {
     const deadline = formatDate(posting.deadline);
     const labId = posting.lab_id;
     const description = typeof posting.description === 'string' && posting.description.trim();
     const prerequisites = typeof posting.prerequisites === 'string' && posting.prerequisites.trim();
+    const postingId = posting.post_id ?? posting.posting_id ?? posting.id;
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const closed = posting.post_status === 'inactive' ||
+        (deadline && new Date(posting.deadline.slice(0, 10) + 'T00:00:00') < today);
     return <article className="surface posting-detail" aria-label="Posting preview">
         <h2>{posting.title}</h2>
         <p className="detail-meta">
             {labId ? <a href={'#lab/' + labId}>{posting.lab_name || 'Lab details'}</a> : posting.lab_name}
             {posting.department && <span>{posting.department}</span>}
-            {posting.owner_name && <span>{posting.owner_name}</span>}
+            {posting.owner_name && (/^[1-9]\d*$/.test(posting.user_id)
+                ? <a href={'#faculty/' + posting.user_id}>{posting.owner_name}</a>
+                : <span>{posting.owner_name}</span>)}
         </p>
         <div className="badges">
             {posting.term && <span className="badge">{posting.term}</span>}
@@ -88,13 +98,19 @@ function PostingDetails({ posting }) {
         </div>
         {description && <section><h3>About the Project</h3><p>{posting.description}</p></section>}
         {prerequisites && <section><h3>Prerequisites</h3><p>{posting.prerequisites}</p></section>}
+        {session?.user.role?.toLowerCase() === 'student' && postingId != null && <section aria-label="Application">
+            {closed ? <p>Applications are closed for this posting.</p> :
+                <ApplicationForm key={postingId} postingId={postingId} hasSession={Boolean(session.token)}
+                    submitted={submitted.has(postingId)} onSubmitted={onSubmitted} />}
+        </section>}
     </article>;
 }
 
-function Browse({ hidden }) {
+function Browse({ hidden, session }) {
     const request = useRequest(loadPostings);
     const [filters, setFilters] = useState(initialFilters);
     const [selection, setSelection] = useState(null);
+    const [submitted, setSubmitted] = useState(() => new Set());
     const postings = (request.data ?? []).filter(posting => posting.post_status !== 'inactive');
     const query = filters.query.trim().toLowerCase();
     const results = postings.filter(posting => {
@@ -137,7 +153,8 @@ function Browse({ hidden }) {
                     </button>
                 </li>)}
             </ul>
-            {selected && <PostingDetails posting={selected} />}
+            {selected && <PostingDetails posting={selected} session={session} submitted={submitted}
+                onSubmitted={id => setSubmitted(previous => new Set([...previous, id]))} />}
         </div>
     </section>;
 }
@@ -192,11 +209,42 @@ function LabDetail({ id }) {
     </section>;
 }
 
+function FacultyProfile({ id }) {
+    const [load] = useState(() => async () => {
+        const profile = await getFaculty(id);
+        if (typeof profile?.name !== 'string' || !Array.isArray(profile.labs)
+            || profile.labs.some(lab => typeof lab?.name !== 'string' || !/^[1-9]\d*$/.test(lab.id))) {
+            throw new Error('The server returned an unexpected faculty profile format.');
+        }
+        return profile;
+    });
+    const request = useRequest(load);
+    const profile = request.data;
+
+    return <section>
+        <div className="back-links"><a href="#browse">← Browse Postings</a></div>
+        {profile ? <>
+            <PageHeading title={profile.name}>Faculty Profile</PageHeading>
+            <article className="surface posting-detail lab-detail">
+                <h2>Affiliated Labs</h2>
+                {profile.labs.length ? <ul>
+                    {profile.labs.map(lab => <li key={lab.id}>
+                        <a href={'#lab/' + lab.id}>{lab.name}</a>
+                        {lab.topic && <p>{lab.topic}</p>}
+                    </li>)}
+                </ul> : <p>No affiliated labs listed.</p>}
+            </article>
+        </> : <Status request={request} item="faculty profile" />}
+    </section>;
+}
+
 const currentRoute = () => {
     if (location.hash === '#login') return 'login';
+    if (location.hash === '#create-posting') return 'create-posting';
+    if (location.hash === '#student-profile') return 'student-profile';
     if (location.hash === '#labs') return 'labs';
-    const lab = location.hash.match(/^#lab\/([1-9]\d*)$/);
-    return lab ? lab[1] : 'browse';
+    const detail = location.hash.match(/^#((?:lab|faculty)\/[1-9]\d*)$/);
+    return detail ? detail[1] : 'browse';
 };
 
 export default function App() {
@@ -210,7 +258,11 @@ export default function App() {
         window.addEventListener('hashchange', handleHash);
         return () => window.removeEventListener('hashchange', handleHash);
     }, []);
+    const [feedVersion, setFeedVersion] = useState(0);
+    const creating = route === 'create-posting';
     const browse = route === 'browse';
+    const [detail, id] = route.split('/');
+    const profile = route === 'student-profile';
 
     const signIn = next => {
         saveSession(next);
@@ -224,6 +276,12 @@ export default function App() {
     };
     const user = session?.user;
     const showLogin = !user || route === 'login';
+    const faculty = user?.role === 'faculty';
+
+    const onPostingCreated = () => {
+        setFeedVersion(version => version + 1);
+        location.hash = '#browse';
+    };
 
     return <>
         <a className="skip-link" href="#main-content" onClick={event => {
@@ -238,19 +296,29 @@ export default function App() {
                 </a>
                 {user && <nav aria-label="Primary">
                     <a href="#browse" aria-current={browse ? 'page' : undefined}>Browse Postings</a>
-                    <a href="#labs" aria-current={!browse && !showLogin ? 'page' : undefined}>Research Labs</a>
+                    <a href="#labs" aria-current={(route === 'labs' || detail === 'lab') ? 'page' : undefined}>Research Labs</a>
+                    {faculty && <a href="#create-posting" aria-current={creating ? 'page' : undefined}>Create Posting</a>}
                 </nav>}
                 {user && <div className="account">
-                    <span>{user.user_name || user.email}</span>
+                    <a href={faculty ? '#faculty/' + user.id : '#student-profile'}>
+                        {user.user_name || user.email}
+                    </a>
                     <button type="button" className="sign-out" onClick={signOut}>Sign out</button>
                 </div>}
             </div>
         </header>
         <main id="main-content" className="wrap main" tabIndex={-1}>
             {showLogin ? <Login onSignIn={signIn} /> : <>
-                <Browse hidden={!browse} />
+                <Browse key={feedVersion} hidden={!browse} session={session} />
                 {route === 'labs' && <Labs />}
-                {!browse && route !== 'labs' && <LabDetail key={route} id={route} />}
+                {detail === 'lab' && <LabDetail key={route} id={id} />}
+                {detail === 'faculty' && <FacultyProfile key={route} id={id} />}
+                {creating && (faculty
+                    ? <CreatePosting email={user.email || user.user_email} onCreated={onPostingCreated} />
+                    : <p role="alert">Only faculty can create postings.</p>)}
+                {profile && (user.role === 'student'
+                    ? <StudentProfile />
+                    : <p role="alert">Student accounts only.</p>)}
             </>}
         </main>
     </>;

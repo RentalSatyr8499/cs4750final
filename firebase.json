@@ -4,6 +4,10 @@
     "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
     "rewrites": [
       {
+        "source": "/browse-api/**",
+        "run": { "serviceId": "research-board-browse", "region": "us-east4" }
+      },
+      {
         "source": "/api/**",
         "run": { "serviceId": "research-board-api", "region": "us-east4" }
       },

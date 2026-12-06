@@ -151,6 +151,16 @@ export async function getFaculty(userId) {
  * @param {object} filters - Optional filters (department, topic, term, compensation, etc.)
  * @returns {Promise<Array<object>>} Matching research postings
  */
+export async function getPublicPostings(filters = {}) {
+    const params = new URLSearchParams(filters);
+    const response = await fetch(`./browse-api/postings?${params}`);
+    if (!response.ok) {
+        const body = await response.json().catch(() => null);
+        throw new Error(body?.detail || `Browse API error: ${response.status}`);
+    }
+    return response.json();
+}
+
 export async function getPostings(filters = {}) {
     const params = new URLSearchParams(filters);
     return request(`/postings?${params}`);

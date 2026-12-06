@@ -203,13 +203,10 @@ def faculty_profile(user_id: int):
         SELECT u.user_name AS name, l.lab_id AS id, l.lab_name AS lab_name,
                l.research_topic AS topic
         FROM `Users` u
+        JOIN `Faculty` f ON f.user_id = u.user_id
         LEFT JOIN `Leads` ld ON ld.user_id = u.user_id
         LEFT JOIN `Lab` l ON l.lab_id = ld.lab_id
-        WHERE u.user_id = %s AND (
-            ld.lab_id IS NOT NULL OR EXISTS (
-                SELECT 1 FROM `Post` p WHERE p.user_id = u.user_id
-            )
-        )
+        WHERE u.user_id = %s
         ORDER BY l.lab_name, l.lab_id
         """,
         (user_id,),

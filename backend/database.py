@@ -69,6 +69,12 @@ def execute(query, params=()):
     except Error as error:
         connection.rollback()
 
+        if error.errno == 1644 and error.sqlstate == "45000" and error.msg in (
+            "Posting is closed",
+            "Already applied to this posting",
+        ):
+            raise HTTPException(status_code=409, detail=error.msg) from error
+
         if error.errno == 1062:
             raise HTTPException(status_code=409, detail="Resource already exists.")
 

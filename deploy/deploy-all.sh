@@ -13,6 +13,8 @@ INSTANCE="$PROJECT:$REGION:cs4750-instance"
 SESSION_SECRET="research-board-session-signing-key"
 DB_USER_SECRET="research-app-db-user"
 DB_PASSWORD_SECRET="research-app-db-password"
+BROWSE_DB_USER_SECRET="research-browse-db-user"
+BROWSE_DB_PASSWORD_SECRET="research-browse-db-password"
 
 CANDIDATE_TAG="release-candidate"
 
@@ -54,7 +56,7 @@ echo "Frontend build completed."
 echo ""
 echo "1. Checking required secrets..."
 
-for secret in "$SESSION_SECRET" "$DB_USER_SECRET" "$DB_PASSWORD_SECRET"; do
+for secret in "$SESSION_SECRET" "$DB_USER_SECRET" "$DB_PASSWORD_SECRET" "$BROWSE_DB_USER_SECRET" "$BROWSE_DB_PASSWORD_SECRET"; do
     if ! gcloud secrets describe "$secret" --project="$PROJECT" >/dev/null 2>&1; then
         echo "ERROR: Required secret $secret does not exist."
         echo "Run bash deploy/setup.sh first."

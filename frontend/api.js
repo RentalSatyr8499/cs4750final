@@ -104,14 +104,14 @@ export async function updateStudentProfile(userId, profileData) {
     });
 }
 
-export async function getOwnStudentProfile(credentials) {
-    return request("/student-profile", { method: "POST", body: JSON.stringify(credentials) });
+export async function getOwnStudentProfile() {
+    return request("/student-profile");
 }
 
-export async function updateOwnStudentProfile(credentials, profile) {
+export async function updateOwnStudentProfile(profile) {
     return request("/student-profile", {
         method: "PUT",
-        body: JSON.stringify({ ...credentials, profile })
+        body: JSON.stringify({ profile })
     });
 }
 

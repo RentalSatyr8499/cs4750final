@@ -17,7 +17,7 @@ DB_PASSWORD_SECRET="research-app-db-password"
 CANDIDATE_TAG="release-candidate"
 
 echo "========================================"
-echo "Deploying Research Board backend"
+echo "Deploying Research Board application"
 echo "========================================"
 
 for command in gcloud curl python3 node npm firebase; do
@@ -253,7 +253,7 @@ echo "Production URL: $(gcloud run services describe "$SERVICE" --project="$PROJ
 echo ""
 echo "12. Deploying frontend to Firebase Hosting..."
 
-firebase deploy     --only hosting     --project "$PROJECT"     --non-interactive
+firebase deploy --only hosting --project "$PROJECT" --non-interactive
 
 echo ""
 echo "========================================"

@@ -10,7 +10,8 @@ router = APIRouter()
 submission_router = APIRouter()
 student_router = APIRouter()
 MAX_RESUME_BYTES = 2 * 1024 * 1024
-APPLICATION_STATUSES = ("submitted", "under review", "interviewing", "accepted", "rejected")
+# Statuses faculty can set. "withdrawn" is also valid in the database but only a student can set it.
+APPLICATION_STATUSES = ("submitted", "under_review", "accepted", "rejected")
 
 
 class StatusUpdate(BaseModel):
@@ -284,15 +285,17 @@ def update_application_status(posting_id: int, student_id: int, data: StatusUpda
                               identity: dict = Depends(require_user_session)):
     user_id = faculty_user(identity)
     owned_posting(posting_id, user_id)
-    status = data.status.strip().lower()
+    status = data.status.strip().lower().replace(" ", "_")
     if status not in APPLICATION_STATUSES:
         raise HTTPException(422, "Status must be one of: " + ", ".join(APPLICATION_STATUSES) + ".")
     application = fetch_one(
-        "SELECT user_id FROM `Application` WHERE post_id = %s AND user_id = %s LIMIT 1",
+        "SELECT user_id, status FROM `Application` WHERE post_id = %s AND user_id = %s LIMIT 1",
         (posting_id, student_id)
     )
     if not application:
         raise HTTPException(status_code=404, detail="Application not found.")
+    if application["status"] == "withdrawn":
+        raise HTTPException(status_code=409, detail="The student withdrew this application.")
     execute(
         "UPDATE `Application` SET status = %s WHERE post_id = %s AND user_id = %s",
         (status, posting_id, student_id)

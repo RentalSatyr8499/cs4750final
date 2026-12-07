@@ -8,11 +8,16 @@ function formatDate(value) {
     return Number.isNaN(date.getTime()) ? String(value) : new Intl.DateTimeFormat('en-US', { dateStyle: 'medium' }).format(date);
 }
 
-const APPLICATION_STATUSES = ['submitted', 'under review', 'interviewing', 'accepted', 'rejected'];
+// Statuses faculty can set; 'withdrawn' is set only by the student.
+const APPLICATION_STATUSES = ['submitted', 'under_review', 'accepted', 'rejected'];
+const statusLabel = status => {
+    const text = (status || 'submitted').replace(/_/g, ' ');
+    return text.charAt(0).toUpperCase() + text.slice(1);
+};
 
 export function StatusBadge({ status }) {
     const value = status || 'submitted';
-    return <span className={'badge status-badge status-' + value.replace(/\s+/g, '-')}>{value}</span>;
+    return <span className={'badge status-badge status-' + value.replace(/[\s_]+/g, '-')}>{statusLabel(value)}</span>;
 }
 
 export default function MyPostings() {
@@ -137,14 +142,14 @@ export default function MyPostings() {
                                                 href={'data:application/pdf;base64,' + resume}
                                                 download={'resume-' + application.user_id + '.pdf'}>Download resume</a>}
                                             {resume?.error && <p className="auth-error" role="alert">{resume.error}</p>}
-                                            <label className="status-select">Decision
+                                            {application.status !== 'withdrawn' && <label className="status-select">Decision
                                                 <select value={application.status || 'submitted'} disabled={statusSaving[key]}
                                                     onChange={event => changeStatus(posting.post_id, application.user_id, event.target.value)}>
                                                     {APPLICATION_STATUSES.map(status => <option key={status} value={status}>
-                                                        {status.charAt(0).toUpperCase() + status.slice(1)}
+                                                        {statusLabel(status)}
                                                     </option>)}
                                                 </select>
-                                            </label>
+                                            </label>}
                                         </div>
                                         {statusError[key] && <p className="auth-error" role="alert">{statusError[key]}</p>}
                                     </article>;

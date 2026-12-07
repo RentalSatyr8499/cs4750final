@@ -237,7 +237,7 @@ export async function getApplicantProfile(postingId, studentId) {
  * Updates the decision on an application to one of the faculty member's postings.
  * @param {number} postingId - Posting ID
  * @param {number} studentId - Applicant's user ID
- * @param {string} status - submitted, under review, interviewing, accepted, or rejected
+ * @param {string} status - submitted, under_review, accepted, or rejected
  * @returns {Promise<object>} Updated application
  */
 export async function updateApplicationStatus(postingId, studentId, status) {

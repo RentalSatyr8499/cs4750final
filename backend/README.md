@@ -69,4 +69,4 @@ Handles posting applications.
 - `apply_to_posting(posting_id, data)` — `POST /postings/{posting_id}/applications`; validates and creates an application.
 - `get_applications(user_id)` — `GET /users/{user_id}/applications`; lists a user's applications.
 - `get_my_applications()` — `GET /my-applications`; lists the signed-in student's applications with posting, lab, and status.
-- `update_application_status(posting_id, student_id, data)` — `PATCH /my-postings/{posting_id}/applications/{student_id}`; lets the posting's faculty owner set the status to `submitted`, `under review`, `interviewing`, `accepted`, or `rejected`.
+- `update_application_status(posting_id, student_id, data)` — `PATCH /my-postings/{posting_id}/applications/{student_id}`; lets the posting's faculty owner set the status to `submitted`, `under_review`, `accepted`, or `rejected`; withdrawn applications can't be changed.

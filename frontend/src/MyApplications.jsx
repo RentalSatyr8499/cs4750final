@@ -54,7 +54,7 @@ export default function MyApplications() {
                         </div>
                         <StatusBadge status={application.status} />
                     </header>
-                    {application.post_status === 'inactive' && <p className="applicant-meta">This posting is now closed.</p>}
+                    {application.post_status === 'closed' && <p className="applicant-meta">This posting is now closed.</p>}
                 </article>)}
     </section>;
 }

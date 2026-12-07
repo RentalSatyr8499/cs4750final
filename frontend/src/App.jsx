@@ -265,21 +265,27 @@ function FacultyProfile({ id }) {
         <div className="back-links"><a href="#browse">← Browse Postings</a></div>
         {profile ? <>
             <PageHeading title={profile.name}>Faculty Profile</PageHeading>
-            <article className="surface posting-detail lab-detail faculty-research">
-                <h2>{labDepartments ? 'Lab department' : 'Department'}</h2>
-                <p>{profile.departments?.join(', ') || labDepartments || 'No department listed.'}</p>
-                <h2>Latest Publication</h2>
-                {paper ? <p>
-                    {doiLink ? <a href={doiLink}>{paper.title}</a> : paper.title}
-                    {paper.year != null && ` (${paper.year})`}
-                </p> : <p>No publications listed.</p>}
-                <h2>Affiliated Labs</h2>
-                {profile.labs.length ? <ul>
-                    {profile.labs.map(lab => <li key={lab.id}>
-                        <a href={'#lab/' + lab.id}>{lab.name}</a>
-                        {lab.topic && <p>{lab.topic}</p>}
-                    </li>)}
-                </ul> : <p>No affiliated labs listed.</p>}
+            <article className="surface faculty-research">
+                <section>
+                    <h2>{labDepartments ? 'Lab department' : 'Department'}</h2>
+                    <p>{profile.departments?.join(', ') || labDepartments || 'No department listed.'}</p>
+                </section>
+                <section>
+                    <h2>Latest Publication</h2>
+                    {paper ? <p>
+                        {doiLink ? <a href={doiLink}>{paper.title}</a> : paper.title}
+                        {paper.year != null && ` (${paper.year})`}
+                    </p> : <p>No publications listed.</p>}
+                </section>
+                <section>
+                    <h2>Affiliated Labs</h2>
+                    {profile.labs.length ? <ul>
+                        {profile.labs.map(lab => <li key={lab.id}>
+                            <a href={'#lab/' + lab.id}>{lab.name}</a>
+                            {lab.topic && <p>{lab.topic}</p>}
+                        </li>)}
+                    </ul> : <p>No affiliated labs listed.</p>}
+                </section>
             </article>
         </> : <Status request={request} item="faculty profile" />}
     </section>;

@@ -131,6 +131,8 @@ input, select, textarea { width: 100%; min-width: 0; min-height: 38px; border: 1
 .status-accepted { background: #e1f4e9; color: #17583d; }
 .status-rejected { background: #fbe4e4; color: #8a1f1f; }
 .status-withdrawn { background: #eceef1; color: #5b6472; }
+.applied-status { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.applied-tag { color: #17583d; font-weight: 650; }
 .status-select { display: inline-flex; align-items: center; gap: 8px; font-size: .88rem; }
 .status-select select { width: auto; }
 .resume-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }

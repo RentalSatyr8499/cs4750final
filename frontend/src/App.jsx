@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { getFaculty, getLab, getLabs, getPostings, getPublicPostings } from '../api.js';
+import { getFaculty, getLab, getLabs, getMyApplications, getPostings, getPublicPostings } from '../api.js';
 import ApplicationForm from './ApplicationForm.jsx';
 import CreatePosting from './CreatePosting.jsx';
 import Login from './Login.jsx';
@@ -8,7 +8,7 @@ import FacultyProfileEditor from './FacultyProfile.jsx';
 import { clearSession, getSession, saveSession } from './session.js';
 import logo from './logo.png';
 import Loading from './Loading.jsx';
-import MyPostings from './MyPostings.jsx';
+import MyPostings, { StatusBadge } from './MyPostings.jsx';
 import MyApplications from './MyApplications.jsx';
 
 const initialFilters = { query: '', department: '', topic: '', term: '', compensation: '', faculty: '', sort: 'deadline' };
@@ -76,7 +76,7 @@ function PageHeading({ title, children }) {
     return <header className="page-header"><h1>{title}</h1>{children && <p>{children}</p>}</header>;
 }
 
-function PostingDetails({ posting, session, submitted, onSubmitted }) {
+function PostingDetails({ posting, session, applicationStatus, onSubmitted }) {
     const deadline = formatDate(posting.deadline);
     const labId = posting.lab_id;
     const description = typeof posting.description === 'string' && posting.description.trim();
@@ -104,9 +104,14 @@ function PostingDetails({ posting, session, submitted, onSubmitted }) {
         {description && <section><h3>About the Project</h3><p>{posting.description}</p></section>}
         {prerequisites && <section><h3>Prerequisites</h3><p>{posting.prerequisites}</p></section>}
         {session?.user.role?.toLowerCase() === 'student' && postingId != null && <section aria-label="Application">
-            {closed ? <p>Applications are closed for this posting.</p> :
-                <ApplicationForm key={postingId} postingId={postingId} hasSession={Boolean(session.token)}
-                    submitted={submitted.has(postingId)} onSubmitted={onSubmitted} />}
+            {applicationStatus
+                ? <p className="applied-status" role="status">
+                    Application submitted. <StatusBadge status={applicationStatus} />{' '}
+                    <a href="#my-applications">View my applications</a>
+                </p>
+                : closed ? <p>Applications are closed for this posting.</p>
+                : <ApplicationForm key={postingId} postingId={postingId} hasSession={Boolean(session.token)}
+                    onSubmitted={onSubmitted} />}
         </section>}
     </article>;
 }
@@ -115,7 +120,23 @@ function Browse({ hidden, session }) {
     const request = useRequest(session ? loadPostings : getPublicPostings);
     const [filters, setFilters] = useState(initialFilters);
     const [selection, setSelection] = useState(null);
-    const [submitted, setSubmitted] = useState(() => new Set());
+    // Status of each posting this student has applied to, keyed by posting ID.
+    const [applied, setApplied] = useState({});
+    const student = session?.user?.role?.toLowerCase() === 'student' && Boolean(session?.token);
+    useEffect(() => {
+        if (!student) return;
+        let active = true;
+        // If this fails, Browse still works; students just see Apply Now as before.
+        Promise.resolve().then(() => getMyApplications()).then(data => {
+            if (active && Array.isArray(data)) {
+                setApplied(previous => ({
+                    ...Object.fromEntries(data.map(application => [String(application.post_id), application.status || 'submitted'])),
+                    ...previous
+                }));
+            }
+        }).catch(() => {});
+        return () => { active = false; };
+    }, [student]);
     const postings = (request.data ?? []).filter(posting => posting.post_status !== 'closed');
     const query = filters.query.trim().toLowerCase();
     const results = postings.filter(posting => {
@@ -157,11 +178,13 @@ function Browse({ hidden, session }) {
                         <strong>{posting.title}</strong>
                         {posting.lab_name && <small>{posting.lab_name}</small>}
                         {formatDate(posting.deadline) && <small>Apply by {formatDate(posting.deadline)}</small>}
+                        {applied[String(posting.post_id ?? posting.posting_id ?? posting.id)] && <small className="applied-tag">Applied</small>}
                     </button>
                 </li>)}
             </ul>
-            {selected && <PostingDetails posting={selected} session={session} submitted={submitted}
-                onSubmitted={id => setSubmitted(previous => new Set([...previous, id]))} />}
+            {selected && <PostingDetails posting={selected} session={session}
+                applicationStatus={applied[String(selected.post_id ?? selected.posting_id ?? selected.id)]}
+                onSubmitted={id => setApplied(previous => ({ ...previous, [String(id)]: 'submitted' }))} />}
         </div>
     </section>;
 }

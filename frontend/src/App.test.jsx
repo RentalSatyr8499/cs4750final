@@ -110,6 +110,21 @@ test('filters live postings and keeps the selected preview in sync', async () =>
     expect(screen.queryByRole('button', { name: 'Research assistant' })).not.toBeInTheDocument();
 });
 
+
+test('filters postings by faculty member', async () => {
+    getPostings.mockResolvedValue([
+        { id: 1, title: 'Vision research', owner_name: 'Alex Rivera' },
+        { id: 2, title: 'Data research', owner_name: 'Sam Lee' },
+        { id: 3, title: 'Robotics research', owner_name: 'Alex Rivera' }
+    ]);
+    render(<App />);
+    await screen.findByRole('heading', { name: 'Vision research' });
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Faculty member' }), 'Sam Lee');
+    expect(screen.getByRole('status')).toHaveTextContent('1 opportunity');
+    expect(screen.getByRole('heading', { name: 'Data research' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Vision research' })).not.toBeInTheDocument();
+});
+
 test('loads linked lab details from the API and keeps the posting filter', async () => {
     getPostings.mockResolvedValue([
         { id: 1, title: 'Research assistant', lab_id: 7, lab_name: 'Imaging Lab' },

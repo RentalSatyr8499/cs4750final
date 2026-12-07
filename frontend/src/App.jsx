@@ -155,7 +155,7 @@ function Browse({ hidden, session }) {
         let active = true;
         getSavedPostings().then(data => {
             if (active && Array.isArray(data)) {
-                setSaved(Object.fromEntries(data.map(posting => [String(posting.post_id), true])));
+                setSaved(previous => ({ ...Object.fromEntries(data.map(posting => [String(posting.post_id), true])), ...previous }));
             }
         }).catch(() => {});
         return () => { active = false; };

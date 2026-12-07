@@ -388,8 +388,9 @@ def save_posting(posting_id: int, identity: dict = Depends(require_user_session)
         raise HTTPException(status_code=404, detail="Posting not found.")
 
     execute(
-        "INSERT IGNORE INTO `Saved_Posting` (user_id, post_id) VALUES (%s, %s)",
-        (identity["user_id"], posting_id)
+        "INSERT INTO `Saved_Posting` (user_id, post_id) VALUES (%s, %s)",
+        (identity["user_id"], posting_id),
+        ignore_duplicate=True,
     )
     return {"post_id": posting_id, "saved": True}
 

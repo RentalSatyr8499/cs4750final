@@ -39,7 +39,7 @@ a { color: var(--link); text-underline-offset: .18em; }
 .page-header { margin-bottom: 23px; }
 .page-header p { margin-top: 7px; color: var(--muted); font-size: .94rem; }
 .surface { background: white; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 2px 4px #232d4b08; }
-.filters { display: grid; grid-template-columns: minmax(150px, 1.6fr) repeat(5, minmax(0, 1fr)); gap: 10px; padding: 13px 15px 15px; }
+.filters { display: grid; grid-template-columns: minmax(150px, 1.6fr) repeat(6, minmax(0, 1fr)); gap: 10px; padding: 13px 15px 15px; }
 label { display: grid; align-content: start; gap: 5px; min-width: 0; font-size: .78rem; font-weight: 650; color: #394a64; }
 input, select, textarea { width: 100%; min-width: 0; min-height: 38px; border: 1px solid #bdc9d9; border-radius: 6px; padding: 8px 9px; background: white; color: #18253e; font-size: .86rem; font-weight: 400; }
 .lab-search { max-width: 400px; }

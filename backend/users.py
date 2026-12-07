@@ -12,6 +12,7 @@ from .session import require_user_session, session_signer
 router = APIRouter()
 login_router = APIRouter()
 student_router = APIRouter()
+faculty_router = APIRouter()
 
 PASSWORD_ITERATIONS = 600000
 
@@ -376,3 +377,76 @@ def update_student_profile(user_id: int, data: dict = Body(...)):
         connection.close()
 
     return get_student_profile(user_id)
+
+def authenticated_faculty(identity):
+    if identity.get("role") != "faculty":
+        raise HTTPException(status_code=403, detail="Faculty accounts only.")
+    return identity["user_id"]
+
+
+def get_faculty_profile(user_id):
+    profile = fetch_one(
+        """
+        SELECT u.user_id, u.user_name AS name, u.user_email AS email
+        FROM `Users` u
+        JOIN `Faculty` f ON f.user_id = u.user_id
+        WHERE u.user_id = %s
+        """,
+        (user_id,)
+    )
+    if not profile:
+        raise HTTPException(status_code=404, detail="Faculty profile not found.")
+    return profile
+
+
+@faculty_router.get("/faculty-profile")
+def read_own_faculty_profile(identity: dict = Depends(require_user_session)):
+    return get_faculty_profile(authenticated_faculty(identity))
+
+
+@faculty_router.put("/faculty-profile")
+def update_own_faculty_profile(
+    data: dict = Body(...),
+    identity: dict = Depends(require_user_session)
+):
+    user_id = authenticated_faculty(identity)
+    profile = data.get("profile")
+    if not isinstance(profile, dict):
+        raise HTTPException(status_code=422, detail="Profile fields are required.")
+
+    name = profile.get("name")
+    email = profile.get("email")
+    if not isinstance(name, str) or not name.strip() or len(name.strip()) > 100:
+        raise HTTPException(status_code=422, detail="Enter a name of 1 to 100 characters.")
+    if not isinstance(email, str) or not email.strip() or len(email.strip()) > 100 or "@" not in email:
+        raise HTTPException(status_code=422, detail="Enter a valid email address.")
+
+    name = name.strip()
+    email = email.strip()
+    existing = fetch_one(
+        "SELECT user_id FROM `Users` WHERE user_email = %s AND user_id <> %s",
+        (email, user_id)
+    )
+    if existing:
+        raise HTTPException(status_code=409, detail="That email address is already in use.")
+
+    connection = connect_db()
+    cursor = None
+    try:
+        cursor = connection.cursor()
+        cursor.execute(
+            "UPDATE `Users` SET user_name = %s, user_email = %s WHERE user_id = %s",
+            (name, email, user_id)
+        )
+        connection.commit()
+    except Error as error:
+        connection.rollback()
+        if error.errno == 1062:
+            raise HTTPException(status_code=409, detail="That email address is already in use.")
+        raise HTTPException(status_code=500, detail="Could not update faculty profile.")
+    finally:
+        if cursor is not None:
+            cursor.close()
+        connection.close()
+
+    return get_faculty_profile(user_id)

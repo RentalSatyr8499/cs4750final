@@ -59,3 +59,23 @@ class FacultyApplicationsTests(unittest.TestCase):
         self.assertEqual(self.client.get("/api/my-postings").status_code, 401)
         response = self.get("/my-postings", role="student")
         self.assertEqual(response.status_code, 403)
+
+
+    def test_applicant_profile_requires_owned_posting_and_application(self):
+        self.fetch_one.side_effect = [None]
+        response = self.get("/my-postings/9/applications/42/profile")
+        self.assertEqual(response.status_code, 404)
+        self.fetch_all.assert_not_called()
+
+        self.fetch_one.side_effect = [
+            {"post_id": 9},
+            {"user_id": 42, "user_name": "Taylor Student", "email": "student@example.org",
+             "major": "Computer Science", "weekly_availability": 10},
+        ]
+        self.fetch_all.return_value = [{"skill_name": "Python"}]
+        response = self.get("/my-postings/9/applications/42/profile")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["email"], "student@example.org")
+        self.assertEqual(response.json()["skills"], ["Python"])
+        self.assertEqual(response.json()["availability"], 10)
+        self.assertNotIn("resume_url", response.json())

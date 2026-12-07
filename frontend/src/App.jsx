@@ -3,7 +3,8 @@ import { getFaculty, getLab, getLabs, getPostings, getPublicPostings } from '../
 import ApplicationForm from './ApplicationForm.jsx';
 import CreatePosting from './CreatePosting.jsx';
 import Login from './Login.jsx';
-import StudentProfile from './StudentProfile.jsx';
+import StudentProfile, { ApplicantProfile } from './StudentProfile.jsx';
+import FacultyProfileEditor from './FacultyProfile.jsx';
 import { clearSession, getSession, saveSession } from './session.js';
 import logo from './logo.png';
 import Loading from './Loading.jsx';
@@ -247,6 +248,9 @@ const currentRoute = () => {
     if (location.hash === '#create-posting') return 'create-posting';
     if (location.hash === '#my-postings') return 'my-postings';
     if (location.hash === '#student-profile') return 'student-profile';
+    if (location.hash === '#faculty-profile') return 'faculty-profile';
+    const applicant = location.hash.match(/^#student\/([1-9]\d*)\/([1-9]\d*)$/);
+    if (applicant) return 'student/' + applicant[1] + '/' + applicant[2];
     if (location.hash === '#labs') return 'labs';
     const detail = location.hash.match(/^#((?:lab|faculty)\/[1-9]\d*)$/);
     return detail ? detail[1] : 'browse';
@@ -267,8 +271,9 @@ export default function App() {
     const creating = route === 'create-posting';
     const myPostings = route === 'my-postings';
     const browse = route === 'browse';
-    const [detail, id] = route.split('/');
+    const [detail, id, studentId] = route.split('/');
     const profile = route === 'student-profile';
+    const facultyProfile = route === 'faculty-profile';
 
     const signIn = next => {
         saveSession(next);
@@ -308,7 +313,7 @@ export default function App() {
                     {faculty && <a href="#my-postings" aria-current={myPostings ? 'page' : undefined}>My Postings</a>}
                 </nav>}
                 {user && <div className="account">
-                    <a href={faculty ? '#faculty/' + user.id : '#student-profile'}>
+                    <a href={faculty ? '#faculty-profile' : '#student-profile'}>
                         {user.user_name || user.email} ({faculty ? 'Faculty' : 'Student'})
                     </a>
                     <button type="button" className="sign-out" onClick={signOut}>Sign out</button>
@@ -323,9 +328,18 @@ export default function App() {
                 {route === 'labs' && <Labs />}
                 {detail === 'lab' && <LabDetail key={route} id={id} />}
                 {detail === 'faculty' && <FacultyProfile key={route} id={id} />}
+                {detail === 'student' && faculty && <ApplicantProfile key={route} postingId={id} studentId={studentId} />}
+                {detail === 'student' && !faculty && <p role="alert">Faculty accounts only.</p>}
                 {creating && (faculty
                     ? <CreatePosting email={user.email || user.user_email} onCreated={onPostingCreated} />
                     : <p role="alert">Only faculty can create postings.</p>)}
+                {facultyProfile && (faculty
+                    ? <FacultyProfileEditor onSaved={next => {
+                        const updated = { ...session, user: { ...user, user_name: next.name, email: next.email, user_email: next.email } };
+                        saveSession(updated);
+                        setSession(updated);
+                    }} />
+                    : <p role="alert">Faculty accounts only.</p>)}
                 {profile && (user.role === 'student'
                     ? <StudentProfile />
                     : <p role="alert">Student accounts only.</p>)}

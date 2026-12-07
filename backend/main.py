@@ -42,6 +42,7 @@ if public_api_only:
     api.include_router(applications.faculty_router)
 else:
     api.include_router(users.router)
+    api.include_router(users.faculty_router)
     api.include_router(applications.router)
     api.include_router(applications.faculty_router)
 

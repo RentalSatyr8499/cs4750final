@@ -13,7 +13,7 @@ class FacultyProfileTest(unittest.TestCase):
         self.addCleanup(db.close)
         db.row_factory = sqlite3.Row
         db.executescript("""
-            CREATE TABLE Users (user_id INTEGER, user_name TEXT, email TEXT);
+            CREATE TABLE Users (user_id INTEGER, user_name TEXT, user_email TEXT);
             CREATE TABLE Lab (lab_id INTEGER, lab_name TEXT, research_topic TEXT);
             CREATE TABLE Leads (user_id INTEGER, lab_id INTEGER);
             CREATE TABLE Post (user_id INTEGER);
@@ -33,11 +33,12 @@ class FacultyProfileTest(unittest.TestCase):
     def test_exposes_only_public_profile_fields(self):
         self.assertEqual(faculty_profile(1), {
             "name": "Alex Rivera",
+            "email": "private@example.org",
             "labs": [{"id": 12, "name": "Vision Lab", "topic": "Computer vision"}],
         })
 
     def test_posting_owner_can_have_no_labs(self):
-        self.assertEqual(faculty_profile(2), {"name": "Sam Lee", "labs": []})
+        self.assertEqual(faculty_profile(2), {"name": "Sam Lee", "email": "private@example.org", "labs": []})
 
     def test_missing_or_unaffiliated_user_returns_not_found(self):
         for user_id in (3, 4):

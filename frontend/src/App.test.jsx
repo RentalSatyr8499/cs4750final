@@ -2,11 +2,11 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import App from './App.jsx';
-import { createPosting, getApplicationResume, getFaculty, getFacultyPostings, getLab, getOwnStudentProfile, getPostingApplications, getPostings, login, updateOwnStudentProfile } from '../api.js';
+import { createPosting, getApplicantProfile, getApplicationResume, getFaculty, getFacultyPostings, getLab, getOwnStudentProfile, getPostingApplications, getPostings, login, updateOwnStudentProfile } from '../api.js';
 import { saveSession } from './session.js';
 
 vi.mock('../api.js', () => ({
-    createPosting: vi.fn(), getApplicationResume: vi.fn(), getFaculty: vi.fn(), getFacultyPostings: vi.fn(),
+    createPosting: vi.fn(), getApplicantProfile: vi.fn(), getOwnFacultyProfile: vi.fn(), updateOwnFacultyProfile: vi.fn(), getApplicationResume: vi.fn(), getFaculty: vi.fn(), getFacultyPostings: vi.fn(),
     getLab: vi.fn(), getOwnStudentProfile: vi.fn(), getPostingApplications: vi.fn(),
     getPostings: vi.fn(), login: vi.fn(), updateOwnStudentProfile: vi.fn(), createUser: vi.fn(),
 }));
@@ -224,7 +224,16 @@ test('faculty can review applicants and download submitted resumes from My Posti
     await userEvent.click(screen.getByRole('link', { name: 'My Postings' }));
     expect(await screen.findByRole('heading', { name: 'Vision research' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'View applicants (1)' }));
-    expect(await screen.findByText('Taylor Student')).toBeInTheDocument();
+    getApplicantProfile.mockResolvedValue({
+        user_id: 42, user_name: 'Taylor Student', email: 'student@virginia.edu',
+        major: 'Computer Science', year: 3, skills: ['Python'], availability: 10
+    });
+    await userEvent.click(await screen.findByRole('link', { name: 'Taylor Student' }));
+    expect(await screen.findByRole('heading', { name: 'Taylor Student' })).toBeInTheDocument();
+    expect(await screen.findByText('Python')).toBeInTheDocument();
+    expect(getApplicantProfile).toHaveBeenCalledWith('9', '42');
+    await userEvent.click(screen.getByRole('link', { name: 'Back to My Postings' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'View applicants (1)' }));
     await userEvent.click(screen.getByRole('button', { name: 'View resume' }));
     const download = await screen.findByRole('link', { name: 'Download resume' });
     expect(download).toHaveAttribute('href', 'data:application/pdf;base64,JVBERi0xLjc=');

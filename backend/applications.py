@@ -184,6 +184,36 @@ def get_posting_applications(posting_id: int, identity: dict = Depends(require_u
     )
 
 
+@faculty_router.get("/my-postings/{posting_id}/applications/{student_id}/profile")
+def get_applicant_profile(posting_id: int, student_id: int, identity: dict = Depends(require_user_session)):
+    user_id = faculty_user(identity)
+    owned_posting(posting_id, user_id)
+    profile = fetch_one(
+        """
+        SELECT u.user_id, u.user_name, u.user_email AS email,
+               s.degree_level, s.year, s.major, s.gpa,
+               s.weekly_availability, s.bio
+        FROM `Application` a
+        JOIN `Users` u ON u.user_id = a.user_id
+        JOIN `Student` s ON s.user_id = u.user_id
+        WHERE a.post_id = %s AND a.user_id = %s AND LOWER(u.role) = 'student'
+        ORDER BY a.application_timestamp DESC
+        LIMIT 1
+        """,
+        (posting_id, student_id)
+    )
+    if not profile:
+        raise HTTPException(status_code=404, detail="Applicant profile not found.")
+    skills = fetch_all(
+        "SELECT skill_name FROM `Student_Skill` WHERE user_id = %s ORDER BY skill_name",
+        (student_id,)
+    )
+    profile["skills"] = [skill["skill_name"] for skill in skills]
+    profile["availability"] = profile.pop("weekly_availability")
+    profile["id"] = profile["user_id"]
+    return profile
+
+
 @faculty_router.get("/my-postings/{posting_id}/applications/{student_id}/resume")
 def get_application_resume(posting_id: int, student_id: int, identity: dict = Depends(require_user_session)):
     user_id = faculty_user(identity)

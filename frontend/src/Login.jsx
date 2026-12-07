@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { createUser, login } from '../api.js';
 
 const MIN_PASSWORD = 8;
+// Mirrors the backend sign-up check; the backend is what enforces it.
+const UVA_EMAIL = /^[a-z0-9._%+-]+@virginia\.edu$/i;
 
 export default function Login({ onSignIn, onBrowse }) {
     const [mode, setMode] = useState('signin');
@@ -23,6 +25,10 @@ export default function Login({ onSignIn, onBrowse }) {
         const email = form.email.trim();
         setError('');
 
+        if (signup && !UVA_EMAIL.test(email)) {
+            setError('Use your @virginia.edu email address.');
+            return;
+        }
         if (signup && form.password.length < MIN_PASSWORD) {
             setError(`Password must be at least ${MIN_PASSWORD} characters.`);
             return;
@@ -82,7 +88,8 @@ export default function Login({ onSignIn, onBrowse }) {
                 </select>
             </label>}
             <label>Email
-                <input name="email" type="email" value={form.email} onChange={update} autoComplete="email" required />
+                <input name="email" type="email" value={form.email} onChange={update} autoComplete="email" required
+                    placeholder={signup ? 'computingid@virginia.edu' : undefined} />
             </label>
             <label>Password
                 <input name="password" type="password" value={form.password} onChange={update}

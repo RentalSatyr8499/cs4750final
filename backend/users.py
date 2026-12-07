@@ -1,5 +1,6 @@
 import hashlib
 import hmac
+import re
 import secrets
 import uuid
 
@@ -15,6 +16,9 @@ student_router = APIRouter()
 faculty_router = APIRouter()
 
 PASSWORD_ITERATIONS = 600000
+
+# Sign-up is limited to UVA addresses: one local part, exactly @virginia.edu.
+UVA_EMAIL = re.compile(r"[a-z0-9._%+-]+@virginia\.edu")
 
 
 def pbkdf2(password, salt):
@@ -162,6 +166,10 @@ def create_user(data: dict = Body(...)):
 
     if not isinstance(email, str) or len(email) > 100:
         raise HTTPException(status_code=422, detail="Invalid email.")
+
+    email = email.strip().lower()
+    if not UVA_EMAIL.fullmatch(email):
+        raise HTTPException(status_code=422, detail="Use your @virginia.edu email address.")
 
     if not isinstance(password, str) or not password:
         raise HTTPException(status_code=422, detail="Invalid password.")

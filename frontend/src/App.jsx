@@ -259,14 +259,15 @@ function FacultyProfile({ id }) {
     const profile = request.data;
     const paper = profile?.latest_publication;
     const doiLink = publicationLink(paper?.doi);
+    const labDepartments = profile?.lab_departments?.join(', ');
 
     return <section>
         <div className="back-links"><a href="#browse">← Browse Postings</a></div>
         {profile ? <>
             <PageHeading title={profile.name}>Faculty Profile</PageHeading>
             <article className="surface posting-detail lab-detail faculty-research">
-                <h2>Department</h2>
-                <p>{profile.departments?.join(', ') || 'No department listed.'}</p>
+                <h2>{labDepartments ? 'Lab department' : 'Department'}</h2>
+                <p>{profile.departments?.join(', ') || labDepartments || 'No department listed.'}</p>
                 <h2>Latest Publication</h2>
                 {paper ? <p>
                     {doiLink ? <a href={doiLink}>{paper.title}</a> : paper.title}

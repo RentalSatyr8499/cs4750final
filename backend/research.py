@@ -224,6 +224,19 @@ def faculty_profile(user_id: int):
         """,
         (user_id,),
     )
+    lab_departments = []
+    if not departments:
+        lab_departments = fetch_all(
+            """
+            SELECT DISTINCT d.department_name
+            FROM `Leads` ld
+            JOIN `Hosts` h ON h.lab_id = ld.lab_id
+            JOIN `Department` d ON d.department_id = h.department_id
+            WHERE ld.user_id = %s
+            ORDER BY d.department_name
+            """,
+            (user_id,),
+        )
     publication = fetch_one(
         """
         SELECT p.publication_title AS title, p.year_published AS year, p.doi
@@ -237,6 +250,7 @@ def faculty_profile(user_id: int):
     )
     return {
         "departments": [row["department_name"] for row in departments],
+        "lab_departments": [row["department_name"] for row in lab_departments],
         "latest_publication": publication,
         "name": rows[0]["name"],
         "email": rows[0]["email"],

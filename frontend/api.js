@@ -104,6 +104,17 @@ export async function updateStudentProfile(userId, profileData) {
     });
 }
 
+export async function getOwnFacultyProfile() {
+    return request('/faculty-profile');
+}
+
+export async function updateOwnFacultyProfile(profile) {
+    return request('/faculty-profile', {
+        method: 'PUT',
+        body: JSON.stringify({ profile })
+    });
+}
+
 export async function getOwnStudentProfile() {
     return request("/student-profile");
 }
@@ -216,4 +227,8 @@ export async function getPostingApplications(postingId) {
 
 export async function getApplicationResume(postingId, studentId) {
     return request(`/my-postings/${postingId}/applications/${studentId}/resume`);
+}
+
+export async function getApplicantProfile(postingId, studentId) {
+    return request(`/my-postings/${postingId}/applications/${studentId}/profile`);
 }

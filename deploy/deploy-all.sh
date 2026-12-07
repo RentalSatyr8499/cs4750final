@@ -265,7 +265,7 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY backend backend
-CMD ["sh", "-c", "exec python -m uvicorn backend.browse:app --host 0.0.0.0 --port \${PORT:-8080}"]
+CMD ["sh", "-c", "exec python -m uvicorn backend.browse:app --host 0.0.0.0 --port ${PORT:-8080}"]
 DOCKER
 
 cat > "$WORK/browse-runtime.yaml" <<EOF
@@ -381,12 +381,15 @@ BROWSE_PRODUCTION_JSON="$(gcloud run services describe "$BROWSE_SERVICE" \
     --region="$REGION" \
     --format=json)"
 
-printf '%s' "$BROWSE_PRODUCTION_JSON" | python3 - "$BROWSE_REVISION" <<'PY'
+printf '%s' "$BROWSE_PRODUCTION_JSON" > "$WORK/browse-service.json"
+
+python3 - "$WORK/browse-service.json" "$BROWSE_REVISION" <<'PY'
 import json
 import sys
 
-expected_revision = sys.argv[1]
-service = json.load(sys.stdin)
+expected_revision = sys.argv[2]
+with open(sys.argv[1]) as f:
+    service = json.load(f)
 traffic = service.get("status", {}).get("traffic", [])
 active = [entry for entry in traffic if entry.get("percent", 0) > 0]
 

@@ -244,5 +244,3 @@ input, select, textarea { width: 100%; min-width: 0; min-height: 38px; border: 1
 .account > a:hover { text-decoration: underline; text-underline-offset: .2em; }
 .faculty-profile { max-width: 620px; margin-inline: auto; }
 
-.student-profile { margin-inline: auto; }
-.faculty-profile { max-width: 620px; margin-inline: auto; }

@@ -56,12 +56,12 @@ export default function MyApplications() {
                 : applications.map(application => <article className="surface my-posting" key={application.post_id}>
                     <header>
                         <div>
-                            <h2>{application.title}</h2>
+                            <h2><a href={'#posting/' + application.post_id}>{application.title}</a></h2>
                             <p className="applicant-meta">
                                 {application.lab_id
                                     ? <a href={'#lab/' + application.lab_id}>{application.lab_name || 'Lab details'}</a>
                                     : application.lab_name}
-                                {application.owner_name && ' · ' + application.owner_name}
+                                {application.owner_name && ' ' + application.owner_name}
                             </p>
                             <p className="applicant-meta">
                                 {[application.term, application.compensation,

@@ -327,8 +327,8 @@ def read_posting(posting_id: int):
 
 @router.get("/saved-postings")
 def list_saved_postings(identity: dict = Depends(require_user_session)):
-    if identity.get("role") != "student":
-        raise HTTPException(status_code=403, detail="Student accounts only.")
+    if identity.get("role") not in ("student", "faculty"):
+        raise HTTPException(status_code=403, detail="Student and faculty accounts only.")
 
     saved = fetch_all(
         "SELECT post_id FROM `Saved_Posting` WHERE user_id = %s",

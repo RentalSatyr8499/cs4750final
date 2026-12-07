@@ -249,7 +249,7 @@ const currentRoute = () => {
     if (location.hash === '#my-postings') return 'my-postings';
     if (location.hash === '#student-profile') return 'student-profile';
     if (location.hash === '#faculty-profile') return 'faculty-profile';
-    const applicant = location.hash.match(/^#student\/([1-9]\\d*)\/([1-9]\\d*)$/);
+    const applicant = location.hash.match(/^#student\/([1-9]\d*)\/([1-9]\d*)$/);
     if (applicant) return 'student/' + applicant[1] + '/' + applicant[2];
     if (location.hash === '#labs') return 'labs';
     const detail = location.hash.match(/^#((?:lab|faculty)\/[1-9]\d*)$/);

@@ -6,7 +6,7 @@ import { createPosting, getApplicantProfile, getApplicationResume, getFaculty, g
 import { saveSession } from './session.js';
 
 vi.mock('../api.js', () => ({
-    createPosting: vi.fn(), getApplicantProfile: vi.fn(), getApplicationResume: vi.fn(), getFaculty: vi.fn(), getFacultyPostings: vi.fn(),
+    createPosting: vi.fn(), getApplicantProfile: vi.fn(), getOwnFacultyProfile: vi.fn(), updateOwnFacultyProfile: vi.fn(), getApplicationResume: vi.fn(), getFaculty: vi.fn(), getFacultyPostings: vi.fn(),
     getLab: vi.fn(), getOwnStudentProfile: vi.fn(), getPostingApplications: vi.fn(),
     getPostings: vi.fn(), login: vi.fn(), updateOwnStudentProfile: vi.fn(), createUser: vi.fn(),
 }));

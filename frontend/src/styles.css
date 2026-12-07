@@ -204,64 +204,27 @@ input, select, textarea { width: 100%; min-width: 0; min-height: 38px; border: 1
 
 
 @media (min-width: 721px) {
-    body:has(.browse-grid) {
-        height: 100dvh;
-        overflow: hidden;
+    /* The selected posting sets the page height and never scrolls on its own.
+       The posting list takes no height of its own (contain: size), stretches
+       to match the posting, and scrolls inside that space. */
+    .browse-grid {
+        align-items: stretch;
+        grid-template-rows: minmax(70vh, auto);
     }
 
-    body:has(.browse-grid) #root {
-        display: flex;
-        flex-direction: column;
-        height: 100%;
-        min-height: 0;
-    }
-
-    body:has(.browse-grid) .site-header {
-        flex: 0 0 auto;
-    }
-
-    body:has(.browse-grid) .main {
-        display: flex;
-        flex: 1 1 auto;
-        flex-direction: column;
-        min-height: 0;
-        overflow: hidden;
-        padding-block: clamp(12px, 2vh, 24px);
-    }
-
-    body:has(.browse-grid) .main > .page-transition {
-        display: flex;
-        flex: 1 1 auto;
-        flex-direction: column;
-        min-height: 0;
-    }
-
-    body:has(.browse-grid) .main > .page-transition > section[aria-label="Available opportunities"] {
-        display: grid;
-        flex: 1 1 auto;
-        grid-template-rows: auto auto auto minmax(0, 1fr);
-        min-height: 0;
-    }
-
-    body:has(.browse-grid) .browse-grid {
-        grid-template-rows: minmax(0, 1fr);
-        min-height: 0;
-    }
-
-    body:has(.browse-grid) .posting-list {
+    .browse-grid > .posting-list {
         position: static;
-        align-self: stretch;
-        height: 100%;
+        contain: size;
+        height: auto;
         max-height: none;
-        min-height: 0;
         overflow-y: auto;
     }
 
-    body:has(.browse-grid) .posting-detail {
-        height: 100%;
-        max-height: 100%;
-        min-height: 0;
-        overflow-y: auto;
+    .browse-grid > .posting-detail {
+        align-self: start;
+        height: auto;
+        max-height: none;
+        overflow: visible;
     }
 }
 

@@ -196,6 +196,7 @@ with open(sys.argv[1]) as f:
 
 required = [
     "/faculty/{user_id}",
+    "/faculty-profile",
     "/student-profile",
     "/postings/{posting_id}/applications",
 ]

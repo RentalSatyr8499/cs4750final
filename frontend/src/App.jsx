@@ -10,8 +10,8 @@ import logo from './logo.png';
 import Loading from './Loading.jsx';
 import MyPostings from './MyPostings.jsx';
 
-const initialFilters = { query: '', department: '', topic: '', term: '', compensation: '', sort: 'deadline' };
-const filterLabels = { department: 'Department', topic: 'Research topic', term: 'Term', compensation: 'Compensation' };
+const initialFilters = { query: '', department: '', topic: '', term: '', compensation: '', faculty: '', sort: 'deadline' };
+const filterLabels = { department: 'Department', topic: 'Research topic', term: 'Term', compensation: 'Compensation', faculty: 'Faculty member' };
 const formatDate = value => {
     const date = /^\d{4}-\d{2}-\d{2}/.test(value ?? '') ? new Date(value.slice(0, 10) + 'T12:00:00') : null;
     return date && !Number.isNaN(date.getTime())
@@ -118,9 +118,11 @@ function Browse({ hidden, session }) {
     const postings = (request.data ?? []).filter(posting => posting.post_status !== 'inactive');
     const query = filters.query.trim().toLowerCase();
     const results = postings.filter(posting => {
-        const searchable = [posting.title, posting.lab_name, posting.department, posting.topic, posting.description]
+        const searchable = [posting.title, posting.lab_name, posting.department, posting.topic, posting.description, posting.owner_name]
             .filter(Boolean).join(' ').toLowerCase();
-        return searchable.includes(query) && Object.keys(filterLabels).every(key => !filters[key] || filters[key] === posting[key]);
+        return searchable.includes(query) && Object.keys(filterLabels).every(key =>
+            !filters[key] || filters[key] === (key === 'faculty' ? posting.owner_name : posting[key])
+        );
     });
     results.sort((a, b) => filters.sort === 'newest'
         ? String(b.post_timestamp ?? '').localeCompare(String(a.post_timestamp ?? ''))
@@ -135,7 +137,7 @@ function Browse({ hidden, session }) {
         <form className="filters surface" onSubmit={event => event.preventDefault()} onReset={() => setFilters(initialFilters)}>
             <label className="search-field">Search<input name="query" value={filters.query} onChange={update} type="search" placeholder="Search postings or labs" /></label>
             {Object.entries(filterLabels).map(([key, label]) => {
-                const choices = [...new Set(postings.map(posting => posting[key]).filter(Boolean))].sort();
+                const choices = [...new Set(postings.map(posting => key === 'faculty' ? posting.owner_name : posting[key]).filter(Boolean))].sort();
                 return <label key={key}>{label}<select name={key} value={filters[key]} onChange={update}>
                     <option value="">All</option>
                     {choices.map(value => <option key={value} value={value}>{value.charAt(0).toUpperCase() + value.slice(1)}</option>)}

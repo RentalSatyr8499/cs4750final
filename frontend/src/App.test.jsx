@@ -8,7 +8,7 @@ import { saveSession } from './session.js';
 vi.mock('../api.js', () => ({
     createPosting: vi.fn(), getApplicantProfile: vi.fn(), getOwnFacultyProfile: vi.fn(), updateOwnFacultyProfile: vi.fn(), getApplicationResume: vi.fn(), getFaculty: vi.fn(), getFacultyPostings: vi.fn(),
     getLab: vi.fn(), getOwnStudentProfile: vi.fn(), getPostingApplications: vi.fn(),
-    getPostings: vi.fn(), login: vi.fn(), updateOwnStudentProfile: vi.fn(), createUser: vi.fn(),
+    getPostings: vi.fn(), getSavedPostings: vi.fn(), savePosting: vi.fn(), unsavePosting: vi.fn(), login: vi.fn(), updateOwnStudentProfile: vi.fn(), createUser: vi.fn(),
 }));
 
 beforeEach(() => saveSession({ user: { id: 1, email: 'student@virginia.edu', user_name: 'Test Student', role: 'student' } }));

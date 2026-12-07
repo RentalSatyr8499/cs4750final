@@ -84,7 +84,7 @@ function PostingDetails({ posting, session, applicationStatus, onSubmitted }) {
     const postingId = posting.post_id ?? posting.posting_id ?? posting.id;
     const today = new Date();
     today.setHours(0, 0, 0, 0);
-    const closed = posting.post_status === 'closed' ||
+    const closed = posting.post_status === 'inactive' ||
         (deadline && new Date(posting.deadline.slice(0, 10) + 'T00:00:00') < today);
     return <article className="surface posting-detail" aria-label="Posting preview">
         <h2>{posting.title}</h2>
@@ -138,7 +138,7 @@ function Browse({ hidden, session }) {
         }).catch(() => {});
         return () => { active = false; };
     }, [student]);
-    const postings = (request.data ?? []).filter(posting => posting.post_status !== 'closed');
+    const postings = (request.data ?? []).filter(posting => posting.post_status !== 'inactive');
     const query = filters.query.trim().toLowerCase();
     const results = postings.filter(posting => {
         const searchable = [posting.title, posting.lab_name, posting.department, posting.topic, posting.description, posting.owner_name]

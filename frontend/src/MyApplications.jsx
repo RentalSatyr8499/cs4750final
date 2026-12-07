@@ -72,14 +72,14 @@ export default function MyApplications() {
                         </div>
                         <div className="posting-actions">
                             <StatusBadge status={application.status} />
-                            {['submitted', 'under_review'].includes(application.status || 'submitted') &&
+                            {['submitted', 'under_review', 'interview'].includes(application.status || 'submitted') &&
                                 <button type="button" className="button" disabled={withdrawing[application.post_id]}
                                     onClick={() => withdraw(application)}>
                                     {withdrawing[application.post_id] ? 'Withdrawing…' : 'Withdraw'}
                                 </button>}
                         </div>
                     </header>
-                    {application.post_status === 'closed' && <p className="applicant-meta">This posting is now closed.</p>}
+                    {application.post_status === 'inactive' && <p className="applicant-meta">This posting is now closed.</p>}
                     {withdrawError[application.post_id] && <p className="auth-error" role="alert">{withdrawError[application.post_id]}</p>}
                 </article>)}
     </section>;

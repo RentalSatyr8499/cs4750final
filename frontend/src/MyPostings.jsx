@@ -11,7 +11,7 @@ function formatDate(value) {
 }
 
 // Statuses faculty can set; 'withdrawn' is set only by the student.
-const APPLICATION_STATUSES = ['submitted', 'under_review', 'accepted', 'rejected'];
+const APPLICATION_STATUSES = ['submitted', 'under_review', 'interview', 'accepted', 'rejected'];
 const statusLabel = status => {
     const text = (status || 'submitted').replace(/_/g, ' ');
     return text.charAt(0).toUpperCase() + text.slice(1);
@@ -98,8 +98,8 @@ export default function MyPostings() {
     }
 
     async function togglePostingStatus(posting) {
-        const next = posting.post_status === 'closed' ? 'active' : 'closed';
-        if (next === 'closed' && !window.confirm('Close "' + posting.title + '"? Students will no longer see it or be able to apply.')) return;
+        const next = posting.post_status === 'inactive' ? 'active' : 'inactive';
+        if (next === 'inactive' && !window.confirm('Close "' + posting.title + '"? Students will no longer see it or be able to apply.')) return;
         setPostingSaving(previous => ({ ...previous, [posting.post_id]: true }));
         setPostingError(previous => ({ ...previous, [posting.post_id]: '' }));
         try {
@@ -124,7 +124,7 @@ export default function MyPostings() {
             : postings.map(posting => <article className="surface my-posting" key={posting.post_id}>
                 <header>
                     <div>
-                        <h2>{posting.title} {posting.post_status === 'closed' && <span className="badge status-badge status-closed">Closed</span>}</h2>
+                        <h2>{posting.title} {posting.post_status === 'inactive' && <span className="badge status-badge status-closed">Closed</span>}</h2>
                         <p className="applicant-meta">{posting.term} {posting.compensation && '· ' + posting.compensation}
                             {posting.deadline && ' · Deadline ' + formatDate(posting.deadline)}</p>
                     </div>
@@ -134,7 +134,7 @@ export default function MyPostings() {
                         </button>
                         <button type="button" className="button" disabled={postingSaving[posting.post_id]}
                             onClick={() => togglePostingStatus(posting)}>
-                            {postingSaving[posting.post_id] ? 'Saving…' : posting.post_status === 'closed' ? 'Reopen posting' : 'Close posting'}
+                            {postingSaving[posting.post_id] ? 'Saving…' : posting.post_status === 'inactive' ? 'Reopen posting' : 'Close posting'}
                         </button>
                     </div>
                 </header>

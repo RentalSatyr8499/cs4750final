@@ -69,6 +69,6 @@ Handles posting applications.
 - `apply_to_posting(posting_id, data)` — `POST /postings/{posting_id}/applications`; validates and creates an application.
 - `get_applications(user_id)` — `GET /users/{user_id}/applications`; lists a user's applications.
 - `get_my_applications()` — `GET /my-applications`; lists the signed-in student's applications with posting, lab, and status.
-- `withdraw_application(posting_id)` — `POST /my-applications/{posting_id}/withdraw`; lets the signed-in student withdraw their own application while it is `submitted` or `under_review`.
-- `update_application_status(posting_id, student_id, data)` — `PATCH /my-postings/{posting_id}/applications/{student_id}`; lets the posting's faculty owner set the status to `submitted`, `under_review`, `accepted`, or `rejected`; withdrawn applications can't be changed.
-- `update_posting_status(posting_id, data)` — `PATCH /my-postings/{posting_id}`; lets the posting's faculty owner close it (`closed`) or reopen it (`active`) if the deadline hasn't passed.
+- `withdraw_application(posting_id)` — `POST /my-applications/{posting_id}/withdraw`; lets the signed-in student withdraw their own application while it is `submitted`, `under_review`, or `interview`.
+- `update_application_status(posting_id, student_id, data)` — `PATCH /my-postings/{posting_id}/applications/{student_id}`; lets the posting's faculty owner set the status to `submitted`, `under_review`, `interview`, `accepted`, or `rejected`; withdrawn applications can't be changed.
+- `update_posting_status(posting_id, data)` — `PATCH /my-postings/{posting_id}`; lets the posting's faculty owner close it (`inactive`) or reopen it (`active`) if the deadline hasn't passed.

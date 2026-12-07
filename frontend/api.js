@@ -237,7 +237,7 @@ export async function getApplicantProfile(postingId, studentId) {
  * Updates the decision on an application to one of the faculty member's postings.
  * @param {number} postingId - Posting ID
  * @param {number} studentId - Applicant's user ID
- * @param {string} status - submitted, under_review, accepted, or rejected
+ * @param {string} status - submitted, under_review, interview, accepted, or rejected
  * @returns {Promise<object>} Updated application
  */
 export async function updateApplicationStatus(postingId, studentId, status) {
@@ -258,7 +258,7 @@ export async function getMyApplications() {
 /*
  * Closes or reopens one of the faculty member's postings.
  * @param {number} postingId - Posting ID
- * @param {string} postStatus - "closed" or "active"
+ * @param {string} postStatus - "inactive" (closed) or "active"
  * @returns {Promise<object>} The posting ID and its new status
  */
 export async function updatePostingStatus(postingId, postStatus) {

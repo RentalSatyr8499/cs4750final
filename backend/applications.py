@@ -12,9 +12,9 @@ submission_router = APIRouter()
 student_router = APIRouter()
 MAX_RESUME_BYTES = 2 * 1024 * 1024
 # Statuses faculty can set. "withdrawn" is also valid in the database but only a student can set it.
-APPLICATION_STATUSES = ("submitted", "under_review", "accepted", "rejected")
+APPLICATION_STATUSES = ("submitted", "under_review", "interview", "accepted", "rejected")
 # Once faculty accept or reject, the student can no longer withdraw.
-WITHDRAWABLE_STATUSES = ("submitted", "under_review")
+WITHDRAWABLE_STATUSES = ("submitted", "under_review", "interview")
 
 
 class StatusUpdate(BaseModel):
@@ -187,7 +187,7 @@ def withdraw_application(posting_id: int, identity: dict = Depends(require_user_
     execute(
         """
         UPDATE `Application` SET status = 'withdrawn'
-        WHERE post_id = %s AND user_id = %s AND status IN (%s, %s)
+        WHERE post_id = %s AND user_id = %s AND status IN (%s, %s, %s)
         """,
         (posting_id, user_id, *WITHDRAWABLE_STATUSES)
     )
@@ -348,8 +348,8 @@ def update_posting_status(posting_id: int, data: PostingStatusUpdate,
     user_id = faculty_user(identity)
     owned_posting(posting_id, user_id)
     post_status = data.post_status.strip().lower()
-    if post_status not in ("active", "closed"):
-        raise HTTPException(422, "Posting status must be active or closed.")
+    if post_status not in ("active", "inactive"):
+        raise HTTPException(422, "Posting status must be active or inactive.")
     if post_status == "active":
         posting = fetch_one("SELECT deadline FROM `Post` WHERE post_id = %s", (posting_id,))
         deadline = posting["deadline"]

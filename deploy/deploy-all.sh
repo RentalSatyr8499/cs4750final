@@ -253,12 +253,189 @@ echo "Candidate URL: $CANDIDATE_URL"
 echo "Production URL: $(gcloud run services describe "$SERVICE" --project="$PROJECT" --region="$REGION" --format='value(status.url)')"
 
 echo ""
-echo "12. Deploying public browse API..."
+echo "12. Preparing public browse API source..."
 
-bash deploy/browse-cloud-run.sh
+mkdir -p "$WORK/browse-source/backend"
+cp backend/{browse,database,research,users,session}.py "$WORK/browse-source/backend/"
+cp backend/requirements.txt "$WORK/browse-source/"
+
+cat > "$WORK/browse-source/Dockerfile" <<'DOCKER'
+FROM python:3.12-slim
+WORKDIR /app
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+COPY backend backend
+CMD ["sh", "-c", "exec python -m uvicorn backend.browse:app --host 0.0.0.0 --port \${PORT:-8080}"]
+DOCKER
+
+cat > "$WORK/browse-runtime.yaml" <<EOF
+DB_NAME: research_board
+DB_SOCKET: /cloudsql/$INSTANCE
+EOF
+
+BROWSE_SERVICE="research-board-browse"
+BROWSE_CANDIDATE_TAG="release-candidate"
 
 echo ""
-echo "13. Deploying frontend to Firebase Hosting..."
+echo "13. Deploying public browse API candidate..."
+
+gcloud run deploy "$BROWSE_SERVICE" \
+    --source="$WORK/browse-source" \
+    --project="$PROJECT" \
+    --region="$REGION" \
+    --execution-environment=gen2 \
+    --add-cloudsql-instances="$INSTANCE" \
+    --env-vars-file="$WORK/browse-runtime.yaml" \
+    --update-secrets="DB_USER=$BROWSE_DB_USER_SECRET:1,DB_PASSWORD=$BROWSE_DB_PASSWORD_SECRET:1" \
+    --allow-unauthenticated \
+    --no-traffic \
+    --tag="$BROWSE_CANDIDATE_TAG" \
+    --quiet
+
+echo ""
+echo "14. Retrieving browse candidate revision URL..."
+
+BROWSE_SERVICE_JSON="$(gcloud run services describe "$BROWSE_SERVICE" \
+    --project="$PROJECT" \
+    --region="$REGION" \
+    --format=json)"
+
+BROWSE_CANDIDATE_INFO="$(printf '%s' "$BROWSE_SERVICE_JSON" | python3 -c '
+import json, sys
+service = json.load(sys.stdin)
+for entry in service.get("status", {}).get("traffic", []):
+    if entry.get("tag") == "release-candidate":
+        print(entry.get("revisionName", ""))
+        print(entry.get("url", ""))
+        break
+')"
+
+BROWSE_REVISION="$(printf '%s\n' "$BROWSE_CANDIDATE_INFO" | sed -n '1p')"
+BROWSE_CANDIDATE_URL="$(printf '%s\n' "$BROWSE_CANDIDATE_INFO" | sed -n '2p')"
+
+if [[ -z "$BROWSE_REVISION" || -z "$BROWSE_CANDIDATE_URL" ]]; then
+    echo "ERROR: Could not find the browse candidate revision."
+    exit 1
+fi
+
+echo "Browse candidate revision: $BROWSE_REVISION"
+echo "Browse candidate URL: $BROWSE_CANDIDATE_URL"
+
+echo ""
+echo "15. Checking browse candidate routes and database connectivity..."
+
+curl --fail --silent --show-error \
+    "$BROWSE_CANDIDATE_URL/openapi.json" \
+    -o "$WORK/browse-openapi.json"
+
+python3 - "$WORK/browse-openapi.json" <<'PY'
+import json
+import sys
+
+with open(sys.argv[1]) as f:
+    paths = json.load(f)["paths"]
+
+required = ["/postings", "/browse-api/postings"]
+missing = [path for path in required if path not in paths]
+
+if missing:
+    raise SystemExit(f"Missing expected browse API routes: {missing}")
+
+print("Verified expected browse API routes:")
+for path in required:
+    print(f"  {path}")
+PY
+
+for route in /postings /browse-api/postings; do
+    echo "Checking candidate $route..."
+    curl --fail --silent --show-error \
+        "$BROWSE_CANDIDATE_URL$route" \
+        -o "$WORK/browse-postings.json"
+
+    python3 - "$WORK/browse-postings.json" <<'PY'
+import json
+import sys
+
+with open(sys.argv[1]) as f:
+    rows = json.load(f)
+
+assert isinstance(rows, list), "Browse endpoint did not return a list"
+print(f"Verified {len(rows)} postings.")
+PY
+done
+
+echo ""
+echo "16. Promoting verified browse revision to production..."
+
+gcloud run services update-traffic "$BROWSE_SERVICE" \
+    --project="$PROJECT" \
+    --region="$REGION" \
+    --to-revisions="$BROWSE_REVISION=100" \
+    --quiet
+
+echo ""
+echo "17. Verifying browse production traffic..."
+
+BROWSE_PRODUCTION_JSON="$(gcloud run services describe "$BROWSE_SERVICE" \
+    --project="$PROJECT" \
+    --region="$REGION" \
+    --format=json)"
+
+printf '%s' "$BROWSE_PRODUCTION_JSON" | python3 - "$BROWSE_REVISION" <<'PY'
+import json
+import sys
+
+expected_revision = sys.argv[1]
+service = json.load(sys.stdin)
+traffic = service.get("status", {}).get("traffic", [])
+active = [entry for entry in traffic if entry.get("percent", 0) > 0]
+
+if len(active) != 1:
+    raise SystemExit(f"Expected exactly one production traffic assignment; found: {active}")
+
+if active[0].get("revisionName") != expected_revision or active[0].get("percent") != 100:
+    raise SystemExit(
+        f"Browse traffic mismatch. Expected {expected_revision}=100; found {active}"
+    )
+
+print(f"Verified 100% of browse production traffic goes to {expected_revision}.")
+PY
+
+BROWSE_PRODUCTION_URL="$(printf '%s' "$BROWSE_PRODUCTION_JSON" | python3 -c '
+import json, sys
+print(json.load(sys.stdin).get("status", {}).get("url", ""))
+')"
+
+if [[ -z "$BROWSE_PRODUCTION_URL" ]]; then
+    echo "ERROR: Could not retrieve the browse production URL."
+    exit 1
+fi
+
+echo ""
+echo "18. Checking browse production routes..."
+
+for route in /postings /browse-api/postings; do
+    echo "Checking production $route..."
+    curl --fail --silent --show-error \
+        "$BROWSE_PRODUCTION_URL$route" \
+        -o "$WORK/browse-production-postings.json"
+
+    python3 - "$WORK/browse-production-postings.json" <<'PY'
+import json
+import sys
+
+with open(sys.argv[1]) as f:
+    rows = json.load(f)
+
+assert isinstance(rows, list), "Browse endpoint did not return a list"
+print(f"Verified {len(rows)} postings.")
+PY
+done
+
+echo "Browse production URL: $BROWSE_PRODUCTION_URL"
+
+echo ""
+echo "19. Deploying frontend to Firebase Hosting..."
 
 firebase deploy --only hosting --project "$PROJECT" --non-interactive
 

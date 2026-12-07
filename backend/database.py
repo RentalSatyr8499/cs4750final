@@ -61,7 +61,7 @@ def fetch_one(query, params=()):
     return results[0] if results else None
 
 
-def execute(query, params=()):
+def execute(query, params=(), *, ignore_duplicate=False):
     connection = connect_db()
 
     try:
@@ -84,6 +84,8 @@ def execute(query, params=()):
             raise HTTPException(status_code=422, detail=error.msg)
 
         if error.errno == 1062:
+            if ignore_duplicate:
+                return None
             raise HTTPException(status_code=409, detail="Resource already exists.")
 
         raise HTTPException(status_code=500, detail="Database operation failed.")

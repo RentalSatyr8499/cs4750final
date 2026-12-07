@@ -224,12 +224,13 @@ test('faculty can review applicants and download submitted resumes from My Posti
     await userEvent.click(screen.getByRole('link', { name: 'My Postings' }));
     expect(await screen.findByRole('heading', { name: 'Vision research' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'View applicants (1)' }));
-    await userEvent.click(await screen.findByRole('link', { name: 'Taylor Student' }));
-    expect(await screen.findByRole('heading', { name: 'Taylor Student' })).toBeInTheDocument();
     getApplicantProfile.mockResolvedValue({
         user_id: 42, user_name: 'Taylor Student', email: 'student@virginia.edu',
         major: 'Computer Science', year: 3, skills: ['Python'], availability: 10
     });
+    await userEvent.click(await screen.findByRole('link', { name: 'Taylor Student' }));
+    expect(await screen.findByRole('heading', { name: 'Taylor Student' })).toBeInTheDocument();
+    expect(await screen.findByText('Python')).toBeInTheDocument();
     expect(getApplicantProfile).toHaveBeenCalledWith('9', '42');
     await userEvent.click(screen.getByRole('link', { name: 'Back to My Postings' }));
     await userEvent.click(await screen.findByRole('button', { name: 'View applicants (1)' }));

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { getFaculty, getLab, getLabs, getMyApplications, getPostings, getPublicPostings, getSavedPostings, savePosting, unsavePosting } from '../api.js';
+import { getFaculty, getLab, getLabs, getMyApplications, getPosting, getPostings, getPublicPostings, getSavedPostings, savePosting, unsavePosting } from '../api.js';
 import ApplicationForm from './ApplicationForm.jsx';
 import CreatePosting from './CreatePosting.jsx';
 import Login from './Login.jsx';
@@ -104,14 +104,13 @@ function PostingDetails({ posting, session, applicationStatus, onSubmitted, isSa
         </div>
         {description && <section><h3>About the Project</h3><p>{posting.description}</p></section>}
         {prerequisites && <section><h3>Prerequisites</h3><p>{posting.prerequisites}</p></section>}
-        {session?.user.role?.toLowerCase() === 'student' && postingId != null && <>
-            <div className="save-posting-action">
-                <button type="button" className="button" onClick={() => onToggleSaved(postingId)} disabled={saving}>
-                    {saving ? 'Saving…' : isSaved ? 'Remove from Saved' : 'Save Posting'}
-                </button>
-                {saveError && <p className="auth-error" role="alert">{saveError}</p>}
-            </div>
-            <section aria-label="Application">
+        {session?.token && postingId != null && <div className="save-posting-action">
+            <button type="button" className="button" onClick={() => onToggleSaved(postingId)} disabled={saving}>
+                {saving ? 'Saving…' : isSaved ? 'Remove from Saved' : 'Save Posting'}
+            </button>
+            {saveError && <p className="auth-error" role="alert">{saveError}</p>}
+        </div>}
+        {session?.user.role?.toLowerCase() === 'student' && postingId != null && <section aria-label="Application">
             {applicationStatus
                 ? <p className="applied-status" role="status">
                     {applicationStatus === 'withdrawn' ? 'You withdrew your application.' : 'Application submitted.'}{' '}
@@ -121,8 +120,7 @@ function PostingDetails({ posting, session, applicationStatus, onSubmitted, isSa
                 : closed ? <p>Applications are closed for this posting.</p>
                 : <ApplicationForm key={postingId} postingId={postingId} hasSession={Boolean(session.token)}
                     onSubmitted={onSubmitted} />}
-            </section>
-        </>}
+        </section>}
     </article>;
 }
 
@@ -136,6 +134,7 @@ function Browse({ hidden, session }) {
     const [saving, setSaving] = useState({});
     const [saveErrors, setSaveErrors] = useState({});
     const student = session?.user?.role?.toLowerCase() === 'student' && Boolean(session?.token);
+    const signedIn = Boolean(session?.token);
     useEffect(() => {
         if (!student) return;
         let active = true;
@@ -151,7 +150,7 @@ function Browse({ hidden, session }) {
         return () => { active = false; };
     }, [student]);
     useEffect(() => {
-        if (!student) return;
+        if (!signedIn) return;
         let active = true;
         getSavedPostings().then(data => {
             if (active && Array.isArray(data)) {
@@ -159,7 +158,7 @@ function Browse({ hidden, session }) {
             }
         }).catch(() => {});
         return () => { active = false; };
-    }, [student]);
+    }, [signedIn]);
     async function toggleSaved(postingId) {
         const key = String(postingId);
         setSaving(previous => ({ ...previous, [key]: true }));
@@ -284,6 +283,43 @@ function LabDetail({ id }) {
     </section>;
 }
 
+function PostingPage({ id }) {
+    const [load] = useState(() => async () => {
+        const posting = await getPosting(id);
+        if (typeof posting?.title !== 'string' || !posting.title.trim()) {
+            throw new Error('The server returned an unexpected posting format.');
+        }
+        return posting;
+    });
+    const request = useRequest(load);
+    const posting = request.data;
+    if (!posting) return <section>
+        <div className="back-links"><a href="#browse">← Browse Postings</a></div>
+        <Status request={request} item="posting details" />
+    </section>;
+
+    return <section>
+        <div className="back-links"><a href="#browse">← Browse Postings</a></div>
+        <PageHeading title={posting.title} />
+        <article className="surface posting-detail">
+            <p className="detail-meta">
+                {posting.lab_id ? <a href={'#lab/' + posting.lab_id}>{posting.lab_name || 'Lab details'}</a> : posting.lab_name}
+                {posting.department && <span>{posting.department}</span>}
+                {posting.owner_name && <span>{posting.owner_name}</span>}
+            </p>
+            <div className="badges">
+                {posting.term && <span className="badge">{posting.term}</span>}
+                {posting.compensation && <span className="badge compensation">{posting.compensation}</span>}
+                {posting.weekly_hours != null && <span className="badge">{posting.weekly_hours} hrs/week</span>}
+                {formatDate(posting.deadline) && <span className="badge">Deadline {formatDate(posting.deadline)}</span>}
+                {posting.post_status === 'inactive' && <span className="badge status-badge status-closed">Closed</span>}
+            </div>
+            {posting.description && <section><h2>About the Project</h2><p>{posting.description}</p></section>}
+            {posting.prerequisites && <section><h2>Prerequisites</h2><p>{posting.prerequisites}</p></section>}
+        </article>
+    </section>;
+}
+
 function FacultyProfile({ id }) {
     const [load] = useState(() => async () => {
         const profile = await getFaculty(id);
@@ -325,7 +361,7 @@ const currentRoute = () => {
     const applicant = location.hash.match(/^#student\/([1-9]\d*)\/([1-9]\d*)$/);
     if (applicant) return 'student/' + applicant[1] + '/' + applicant[2];
     if (location.hash === '#labs') return 'labs';
-    const detail = location.hash.match(/^#((?:lab|faculty)\/[1-9]\d*)$/);
+    const detail = location.hash.match(/^#((?:lab|faculty|posting)\/[1-9]\d*)$/);
     return detail ? detail[1] : 'browse';
 };
 
@@ -387,7 +423,7 @@ export default function App() {
                     {faculty && <a href="#create-posting" aria-current={creating ? 'page' : undefined}>Create Posting</a>}
                     {faculty && <a href="#my-postings" aria-current={myPostings ? 'page' : undefined}>My Postings</a>}
                     {!faculty && <a href="#my-applications" aria-current={myApplications ? 'page' : undefined}>My Applications</a>}
-                    {!faculty && <a href="#saved-postings" aria-current={savedPostings ? 'page' : undefined}>Saved Postings</a>}
+                    <a href="#saved-postings" aria-current={savedPostings ? 'page' : undefined}>Saved Postings</a>
                 </nav>}
                 {user && <div className="account">
                     <a href={faculty ? '#faculty-profile' : '#student-profile'}>
@@ -405,6 +441,7 @@ export default function App() {
                 {route === 'labs' && <Labs />}
                 {detail === 'lab' && <LabDetail key={route} id={id} />}
                 {detail === 'faculty' && <FacultyProfile key={route} id={id} />}
+                {detail === 'posting' && <PostingPage key={route} id={id} />}
                 {detail === 'student' && faculty && <ApplicantProfile key={route} postingId={id} studentId={studentId} />}
                 {detail === 'student' && !faculty && <p role="alert">Faculty accounts only.</p>}
                 {creating && (faculty
@@ -426,9 +463,7 @@ export default function App() {
                 {myApplications && (user.role === 'student'
                     ? <MyApplications />
                     : <p role="alert">Student accounts only.</p>)}
-                {savedPostings && (user.role === 'student'
-                    ? <SavedPostings />
-                    : <p role="alert">Student accounts only.</p>)}
+                {savedPostings && <SavedPostings />}
             </>}
             </div>
         </main>

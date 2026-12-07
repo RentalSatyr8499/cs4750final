@@ -283,12 +283,12 @@ function LabDetail({ id }) {
     </section>;
 }
 
-<<<<<<< HEAD
 function publicationLink(doi) {
     const identifier = doi?.trim().replace(/^(?:https?:\/\/(?:dx\.)?doi\.org\/|doi:\s*)/i, '');
     if (!/^10\.\d{4,9}\/\S+$/i.test(identifier ?? '')) return null;
     return 'https://doi.org/' + identifier.replace(/#/g, '%23').replace(/\?/g, '%3F');
-=======
+}
+
 function PostingPage({ id }) {
     const [load] = useState(() => async () => {
         const posting = await getPosting(id);
@@ -324,7 +324,8 @@ function PostingPage({ id }) {
             {posting.prerequisites && <section><h2>Prerequisites</h2><p>{posting.prerequisites}</p></section>}
         </article>
     </section>;
->>>>>>> feature/saved-postings
+}
+
 }
 
 function FacultyProfile({ id }) {

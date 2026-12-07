@@ -9,6 +9,7 @@ import { clearSession, getSession, saveSession } from './session.js';
 import logo from './logo.png';
 import Loading from './Loading.jsx';
 import MyPostings from './MyPostings.jsx';
+import MyApplications from './MyApplications.jsx';
 
 const initialFilters = { query: '', department: '', topic: '', term: '', compensation: '', faculty: '', sort: 'deadline' };
 const filterLabels = { department: 'Department', topic: 'Research topic', term: 'Term', compensation: 'Compensation', faculty: 'Faculty member' };
@@ -249,6 +250,7 @@ const currentRoute = () => {
     if (location.hash === '#guest-browse') return 'guest-browse';
     if (location.hash === '#create-posting') return 'create-posting';
     if (location.hash === '#my-postings') return 'my-postings';
+    if (location.hash === '#my-applications') return 'my-applications';
     if (location.hash === '#student-profile') return 'student-profile';
     if (location.hash === '#faculty-profile') return 'faculty-profile';
     const applicant = location.hash.match(/^#student\/([1-9]\d*)\/([1-9]\d*)$/);
@@ -272,6 +274,7 @@ export default function App() {
     const [feedVersion, setFeedVersion] = useState(0);
     const creating = route === 'create-posting';
     const myPostings = route === 'my-postings';
+    const myApplications = route === 'my-applications';
     const browse = route === 'browse';
     const [detail, id, studentId] = route.split('/');
     const profile = route === 'student-profile';
@@ -313,6 +316,7 @@ export default function App() {
                     <a href="#labs" aria-current={(route === 'labs' || detail === 'lab') ? 'page' : undefined}>Research Labs</a>
                     {faculty && <a href="#create-posting" aria-current={creating ? 'page' : undefined}>Create Posting</a>}
                     {faculty && <a href="#my-postings" aria-current={myPostings ? 'page' : undefined}>My Postings</a>}
+                    {!faculty && <a href="#my-applications" aria-current={myApplications ? 'page' : undefined}>My Applications</a>}
                 </nav>}
                 {user && <div className="account">
                     <a href={faculty ? '#faculty-profile' : '#student-profile'}>
@@ -348,6 +352,9 @@ export default function App() {
                 {myPostings && (faculty
                     ? <MyPostings />
                     : <p role="alert">Faculty accounts only.</p>)}
+                {myApplications && (user.role === 'student'
+                    ? <MyApplications />
+                    : <p role="alert">Student accounts only.</p>)}
             </>}
             </div>
         </main>

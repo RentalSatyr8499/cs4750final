@@ -1,11 +1,18 @@
 import { useEffect, useState } from 'react';
-import { getApplicationResume, getFacultyPostings, getPostingApplications } from '../api.js';
+import { getApplicationResume, getFacultyPostings, getPostingApplications, updateApplicationStatus } from '../api.js';
 import Loading from './Loading.jsx';
 
 function formatDate(value) {
     if (!value) return '';
     const date = new Date(value);
     return Number.isNaN(date.getTime()) ? String(value) : new Intl.DateTimeFormat('en-US', { dateStyle: 'medium' }).format(date);
+}
+
+const APPLICATION_STATUSES = ['submitted', 'under review', 'interviewing', 'accepted', 'rejected'];
+
+export function StatusBadge({ status }) {
+    const value = status || 'submitted';
+    return <span className={'badge status-badge status-' + value.replace(/\s+/g, '-')}>{value}</span>;
 }
 
 export default function MyPostings() {
@@ -17,6 +24,8 @@ export default function MyPostings() {
     const [applicationLoading, setApplicationLoading] = useState({});
     const [resumeData, setResumeData] = useState({});
     const [resumeLoading, setResumeLoading] = useState({});
+    const [statusSaving, setStatusSaving] = useState({});
+    const [statusError, setStatusError] = useState({});
 
     useEffect(() => {
         let active = true;
@@ -61,10 +70,28 @@ export default function MyPostings() {
         }
     }
 
+    async function changeStatus(postingId, studentId, status) {
+        const key = postingId + ':' + studentId;
+        setStatusSaving(previous => ({ ...previous, [key]: true }));
+        setStatusError(previous => ({ ...previous, [key]: '' }));
+        try {
+            const updated = await updateApplicationStatus(postingId, studentId, status);
+            setApplications(previous => ({
+                ...previous,
+                [postingId]: previous[postingId].map(application => application.user_id === studentId
+                    ? { ...application, status: updated?.status ?? status } : application)
+            }));
+        } catch (failure) {
+            setStatusError(previous => ({ ...previous, [key]: failure.message || 'Unable to update status.' }));
+        } finally {
+            setStatusSaving(previous => ({ ...previous, [key]: false }));
+        }
+    }
+
     return <section className="my-postings">
         <header className="page-header">
             <h1>My Postings</h1>
-            <p>Review applicants and download the resumes submitted to your research postings.</p>
+            <p>Review applicants, download their resumes, and record your decisions.</p>
         </header>
         {loading ? <Loading label="Loading your postings" /> : error
             ? <p className="auth-error" role="alert">{error}</p>
@@ -90,9 +117,12 @@ export default function MyPostings() {
                                     const key = posting.post_id + ':' + application.user_id;
                                     const resume = resumeData[key];
                                     return <article className="applicant-card" key={key}>
-                                        <a className="applicant-name" href={'#student/' + posting.post_id + '/' + application.user_id}>
-                                            <strong>{application.user_name || application.email}</strong>
-                                        </a>
+                                        <div className="applicant-heading">
+                                            <a className="applicant-name" href={'#student/' + posting.post_id + '/' + application.user_id}>
+                                                <strong>{application.user_name || application.email}</strong>
+                                            </a>
+                                            <StatusBadge status={application.status} />
+                                        </div>
                                         <p className="applicant-meta">{application.email}
                                             {application.major && ' · ' + application.major}
                                             {application.year && ' · Year ' + application.year}
@@ -107,7 +137,16 @@ export default function MyPostings() {
                                                 href={'data:application/pdf;base64,' + resume}
                                                 download={'resume-' + application.user_id + '.pdf'}>Download resume</a>}
                                             {resume?.error && <p className="auth-error" role="alert">{resume.error}</p>}
+                                            <label className="status-select">Decision
+                                                <select value={application.status || 'submitted'} disabled={statusSaving[key]}
+                                                    onChange={event => changeStatus(posting.post_id, application.user_id, event.target.value)}>
+                                                    {APPLICATION_STATUSES.map(status => <option key={status} value={status}>
+                                                        {status.charAt(0).toUpperCase() + status.slice(1)}
+                                                    </option>)}
+                                                </select>
+                                            </label>
                                         </div>
+                                        {statusError[key] && <p className="auth-error" role="alert">{statusError[key]}</p>}
                                     </article>;
                                 })}
                 </div>}

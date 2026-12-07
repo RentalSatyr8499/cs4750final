@@ -232,3 +232,25 @@ export async function getApplicationResume(postingId, studentId) {
 export async function getApplicantProfile(postingId, studentId) {
     return request(`/my-postings/${postingId}/applications/${studentId}/profile`);
 }
+
+/*
+ * Updates the decision on an application to one of the faculty member's postings.
+ * @param {number} postingId - Posting ID
+ * @param {number} studentId - Applicant's user ID
+ * @param {string} status - submitted, under review, interviewing, accepted, or rejected
+ * @returns {Promise<object>} Updated application
+ */
+export async function updateApplicationStatus(postingId, studentId, status) {
+    return request(`/my-postings/${postingId}/applications/${studentId}`, {
+        method: "PATCH",
+        body: JSON.stringify({ status })
+    });
+}
+
+/*
+ * Retrieves the signed-in student's applications and their statuses.
+ * @returns {Promise<Array<object>>} Applications, newest first
+ */
+export async function getMyApplications() {
+    return request("/my-applications");
+}

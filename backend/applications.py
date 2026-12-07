@@ -8,7 +8,13 @@ from .session import require_student_session, require_user_session
 
 router = APIRouter()
 submission_router = APIRouter()
+student_router = APIRouter()
 MAX_RESUME_BYTES = 2 * 1024 * 1024
+APPLICATION_STATUSES = ("submitted", "under review", "interviewing", "accepted", "rejected")
+
+
+class StatusUpdate(BaseModel):
+    status: str
 
 
 class ResumeSubmission(BaseModel):
@@ -114,6 +120,46 @@ def get_applications(user_id: int):
         ORDER BY a.application_timestamp DESC
         """,
         (user_id,)
+    )
+
+
+@student_router.get("/my-applications")
+def get_my_applications(identity: dict = Depends(require_user_session)):
+    if identity.get("role") != "student":
+        raise HTTPException(status_code=403, detail="Student accounts only.")
+    return fetch_all(
+        """
+        SELECT
+            a.post_id,
+            a.application_timestamp,
+            a.status,
+            p.post_title AS title,
+            p.term,
+            p.compensation_type AS compensation,
+            p.deadline,
+            p.post_status,
+            u.user_name AS owner_name,
+            (
+                SELECT l.lab_id
+                FROM `Leads` ld
+                JOIN `Lab` l ON ld.lab_id = l.lab_id
+                WHERE ld.user_id = p.user_id
+                LIMIT 1
+            ) AS lab_id,
+            (
+                SELECT l.lab_name
+                FROM `Leads` ld
+                JOIN `Lab` l ON ld.lab_id = l.lab_id
+                WHERE ld.user_id = p.user_id
+                LIMIT 1
+            ) AS lab_name
+        FROM `Application` a
+        JOIN `Post` p ON p.post_id = a.post_id
+        LEFT JOIN `Users` u ON u.user_id = p.user_id
+        WHERE a.user_id = %s
+        ORDER BY a.application_timestamp DESC
+        """,
+        (identity["user_id"],)
     )
 
 
@@ -231,3 +277,33 @@ def get_application_resume(posting_id: int, student_id: int, identity: dict = De
     if not application or application.get("resume") is None:
         raise HTTPException(status_code=404, detail="Resume not found.")
     return {"resume": base64.b64encode(application["resume"]).decode("ascii")}
+
+
+@faculty_router.patch("/my-postings/{posting_id}/applications/{student_id}")
+def update_application_status(posting_id: int, student_id: int, data: StatusUpdate,
+                              identity: dict = Depends(require_user_session)):
+    user_id = faculty_user(identity)
+    owned_posting(posting_id, user_id)
+    status = data.status.strip().lower()
+    if status not in APPLICATION_STATUSES:
+        raise HTTPException(422, "Status must be one of: " + ", ".join(APPLICATION_STATUSES) + ".")
+    application = fetch_one(
+        "SELECT user_id FROM `Application` WHERE post_id = %s AND user_id = %s LIMIT 1",
+        (posting_id, student_id)
+    )
+    if not application:
+        raise HTTPException(status_code=404, detail="Application not found.")
+    execute(
+        "UPDATE `Application` SET status = %s WHERE post_id = %s AND user_id = %s",
+        (status, posting_id, student_id)
+    )
+    return fetch_one(
+        """
+        SELECT user_id, post_id, application_timestamp, status
+        FROM `Application`
+        WHERE post_id = %s AND user_id = %s
+        ORDER BY application_timestamp DESC
+        LIMIT 1
+        """,
+        (posting_id, student_id)
+    )

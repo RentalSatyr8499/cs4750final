@@ -41,11 +41,13 @@ if public_api_only:
     api.include_router(users.faculty_router)
     api.include_router(applications.submission_router)
     api.include_router(applications.faculty_router)
+    api.include_router(applications.student_router)
 else:
     api.include_router(users.router)
     api.include_router(users.faculty_router)
     api.include_router(applications.router)
     api.include_router(applications.faculty_router)
+    api.include_router(applications.student_router)
 
 app.include_router(api)
 if public_api_only:

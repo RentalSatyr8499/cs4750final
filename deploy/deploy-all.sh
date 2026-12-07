@@ -198,7 +198,7 @@ required = {
     "/faculty/{user_id}": {"get"},
     "/faculty-profile": {"get"},
     "/student-profile": {"get"},
-    "/postings/{posting_id}/applications": {"get"},
+    "/postings/{posting_id}/applications": {"post"},
     "/saved-postings": {"get"},
     "/saved-postings/{posting_id}": {"post", "delete"},
 }

@@ -57,7 +57,7 @@ export default function SavedPostings() {
                 : postings.map(posting => <article className="surface saved-posting" key={posting.post_id}>
                     <header>
                         <div>
-                            <h2>{posting.title}</h2>
+                            <h2><a href={'#posting/' + posting.post_id}>{posting.title}</a></h2>
                             <p className="applicant-meta">
                                 {posting.lab_id
                                     ? <a href={'#lab/' + posting.lab_id}>{posting.lab_name || 'Lab details'}</a>

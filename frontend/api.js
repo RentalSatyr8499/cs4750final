@@ -254,3 +254,16 @@ export async function updateApplicationStatus(postingId, studentId, status) {
 export async function getMyApplications() {
     return request("/my-applications");
 }
+
+/*
+ * Closes or reopens one of the faculty member's postings.
+ * @param {number} postingId - Posting ID
+ * @param {string} postStatus - "closed" or "active"
+ * @returns {Promise<object>} The posting ID and its new status
+ */
+export async function updatePostingStatus(postingId, postStatus) {
+    return request(`/my-postings/${postingId}`, {
+        method: "PATCH",
+        body: JSON.stringify({ post_status: postStatus })
+    });
+}

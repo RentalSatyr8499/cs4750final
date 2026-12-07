@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
-import { getApplicationResume, getFacultyPostings, getPostingApplications, updateApplicationStatus } from '../api.js';
+import {
+    getApplicationResume, getFacultyPostings, getPostingApplications, updateApplicationStatus, updatePostingStatus
+} from '../api.js';
 import Loading from './Loading.jsx';
 
 function formatDate(value) {
@@ -31,6 +33,8 @@ export default function MyPostings() {
     const [resumeLoading, setResumeLoading] = useState({});
     const [statusSaving, setStatusSaving] = useState({});
     const [statusError, setStatusError] = useState({});
+    const [postingSaving, setPostingSaving] = useState({});
+    const [postingError, setPostingError] = useState({});
 
     useEffect(() => {
         let active = true;
@@ -93,10 +97,26 @@ export default function MyPostings() {
         }
     }
 
+    async function togglePostingStatus(posting) {
+        const next = posting.post_status === 'closed' ? 'active' : 'closed';
+        if (next === 'closed' && !window.confirm('Close "' + posting.title + '"? Students will no longer see it or be able to apply.')) return;
+        setPostingSaving(previous => ({ ...previous, [posting.post_id]: true }));
+        setPostingError(previous => ({ ...previous, [posting.post_id]: '' }));
+        try {
+            const updated = await updatePostingStatus(posting.post_id, next);
+            setPostings(previous => previous.map(item => item.post_id === posting.post_id
+                ? { ...item, post_status: updated?.post_status ?? next } : item));
+        } catch (failure) {
+            setPostingError(previous => ({ ...previous, [posting.post_id]: failure.message || 'Unable to update posting.' }));
+        } finally {
+            setPostingSaving(previous => ({ ...previous, [posting.post_id]: false }));
+        }
+    }
+
     return <section className="my-postings">
         <header className="page-header">
             <h1>My Postings</h1>
-            <p>Review applicants, download their resumes, and record your decisions.</p>
+            <p>Review applicants, download their resumes, record your decisions, and close postings when they're filled.</p>
         </header>
         {loading ? <Loading label="Loading your postings" /> : error
             ? <p className="auth-error" role="alert">{error}</p>
@@ -104,14 +124,21 @@ export default function MyPostings() {
             : postings.map(posting => <article className="surface my-posting" key={posting.post_id}>
                 <header>
                     <div>
-                        <h2>{posting.title}</h2>
+                        <h2>{posting.title} {posting.post_status === 'closed' && <span className="badge status-badge status-closed">Closed</span>}</h2>
                         <p className="applicant-meta">{posting.term} {posting.compensation && '· ' + posting.compensation}
                             {posting.deadline && ' · Deadline ' + formatDate(posting.deadline)}</p>
                     </div>
-                    <button type="button" className="button" onClick={() => toggleApplicants(posting.post_id)}>
-                        {selected === posting.post_id ? 'Hide applicants' : 'View applicants (' + (posting.applicant_count ?? 0) + ')'}
-                    </button>
+                    <div className="posting-actions">
+                        <button type="button" className="button" onClick={() => toggleApplicants(posting.post_id)}>
+                            {selected === posting.post_id ? 'Hide applicants' : 'View applicants (' + (posting.applicant_count ?? 0) + ')'}
+                        </button>
+                        <button type="button" className="button" disabled={postingSaving[posting.post_id]}
+                            onClick={() => togglePostingStatus(posting)}>
+                            {postingSaving[posting.post_id] ? 'Saving…' : posting.post_status === 'closed' ? 'Reopen posting' : 'Close posting'}
+                        </button>
+                    </div>
                 </header>
+                {postingError[posting.post_id] && <p className="auth-error" role="alert">{postingError[posting.post_id]}</p>}
                 {selected === posting.post_id && <div className="applicant-list">
                     {applicationLoading[posting.post_id] ? <Loading label="Loading applicants" />
                         : applications[posting.post_id]?.error

@@ -10,7 +10,7 @@ containing a randomly generated key, and set `DB_USER_SECRET` and
 `DB_PASSWORD_SECRET` to credentials for the application API. Its database
 account needs the existing login, signup and browse privileges plus `INSERT`
 on `Application(user_id, post_id, resume, status)` and `SELECT` on
-`Application(user_id, post_id, application_timestamp, status, resume)`, plus the applicant fields in `Users(user_id, user_name, user_email)` and `Student(user_id, major, year, bio)`, plus `UPDATE` on `Application(status)` so faculty can record decisions. The faculty review endpoints use the signed session to restrict postings and resumes to their owner. Use a separate
+`Application(user_id, post_id, application_timestamp, status, resume)`, plus the applicant fields in `Users(user_id, user_name, user_email)` and `Student(user_id, major, year, bio)`, plus `UPDATE` on `Application(status)` so faculty can record decisions and `UPDATE` on `Post(post_status)` so they can close and reopen postings. The faculty review endpoints use the signed session to restrict postings and resumes to their owner. Use a separate
 account from the public browse service. Verify the closed-posting and duplicate
 application triggers before enabling submissions.
 
@@ -70,3 +70,4 @@ Handles posting applications.
 - `get_applications(user_id)` — `GET /users/{user_id}/applications`; lists a user's applications.
 - `get_my_applications()` — `GET /my-applications`; lists the signed-in student's applications with posting, lab, and status.
 - `update_application_status(posting_id, student_id, data)` — `PATCH /my-postings/{posting_id}/applications/{student_id}`; lets the posting's faculty owner set the status to `submitted`, `under_review`, `accepted`, or `rejected`; withdrawn applications can't be changed.
+- `update_posting_status(posting_id, data)` — `PATCH /my-postings/{posting_id}`; lets the posting's faculty owner close it (`closed`) or reopen it (`active`) if the deadline hasn't passed.

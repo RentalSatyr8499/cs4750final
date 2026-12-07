@@ -1,4 +1,5 @@
 import base64
+from datetime import date, datetime
 
 from fastapi import APIRouter, Body, Depends, HTTPException
 from pydantic import BaseModel, Field
@@ -16,6 +17,10 @@ APPLICATION_STATUSES = ("submitted", "under_review", "accepted", "rejected")
 
 class StatusUpdate(BaseModel):
     status: str
+
+
+class PostingStatusUpdate(BaseModel):
+    post_status: str
 
 
 class ResumeSubmission(BaseModel):
@@ -310,3 +315,25 @@ def update_application_status(posting_id: int, student_id: int, data: StatusUpda
         """,
         (posting_id, student_id)
     )
+
+
+@faculty_router.patch("/my-postings/{posting_id}")
+def update_posting_status(posting_id: int, data: PostingStatusUpdate,
+                          identity: dict = Depends(require_user_session)):
+    user_id = faculty_user(identity)
+    owned_posting(posting_id, user_id)
+    post_status = data.post_status.strip().lower()
+    if post_status not in ("active", "closed"):
+        raise HTTPException(422, "Posting status must be active or closed.")
+    if post_status == "active":
+        posting = fetch_one("SELECT deadline FROM `Post` WHERE post_id = %s", (posting_id,))
+        deadline = posting["deadline"]
+        if isinstance(deadline, datetime):
+            deadline = deadline.date()
+        if deadline and deadline < date.today():
+            raise HTTPException(422, "The deadline has passed, so this posting can't be reopened.")
+    execute(
+        "UPDATE `Post` SET post_status = %s WHERE post_id = %s AND user_id = %s",
+        (post_status, posting_id, user_id)
+    )
+    return {"post_id": posting_id, "post_status": post_status}

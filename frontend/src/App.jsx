@@ -106,7 +106,8 @@ function PostingDetails({ posting, session, applicationStatus, onSubmitted }) {
         {session?.user.role?.toLowerCase() === 'student' && postingId != null && <section aria-label="Application">
             {applicationStatus
                 ? <p className="applied-status" role="status">
-                    Application submitted. <StatusBadge status={applicationStatus} />{' '}
+                    {applicationStatus === 'withdrawn' ? 'You withdrew your application.' : 'Application submitted.'}{' '}
+                    <StatusBadge status={applicationStatus} />{' '}
                     <a href="#my-applications">View my applications</a>
                 </p>
                 : closed ? <p>Applications are closed for this posting.</p>

@@ -13,6 +13,8 @@ student_router = APIRouter()
 MAX_RESUME_BYTES = 2 * 1024 * 1024
 # Statuses faculty can set. "withdrawn" is also valid in the database but only a student can set it.
 APPLICATION_STATUSES = ("submitted", "under_review", "accepted", "rejected")
+# Once faculty accept or reject, the student can no longer withdraw.
+WITHDRAWABLE_STATUSES = ("submitted", "under_review")
 
 
 class StatusUpdate(BaseModel):
@@ -167,6 +169,29 @@ def get_my_applications(identity: dict = Depends(require_user_session)):
         """,
         (identity["user_id"],)
     )
+
+
+@student_router.post("/my-applications/{posting_id}/withdraw")
+def withdraw_application(posting_id: int, identity: dict = Depends(require_user_session)):
+    if identity.get("role") != "student":
+        raise HTTPException(status_code=403, detail="Student accounts only.")
+    user_id = identity["user_id"]
+    application = fetch_one(
+        "SELECT status FROM `Application` WHERE post_id = %s AND user_id = %s LIMIT 1",
+        (posting_id, user_id)
+    )
+    if not application:
+        raise HTTPException(status_code=404, detail="Application not found.")
+    if application["status"] not in WITHDRAWABLE_STATUSES:
+        raise HTTPException(status_code=409, detail="This application can no longer be withdrawn.")
+    execute(
+        """
+        UPDATE `Application` SET status = 'withdrawn'
+        WHERE post_id = %s AND user_id = %s AND status IN (%s, %s)
+        """,
+        (posting_id, user_id, *WITHDRAWABLE_STATUSES)
+    )
+    return {"post_id": posting_id, "status": "withdrawn"}
 
 
 faculty_router = APIRouter()

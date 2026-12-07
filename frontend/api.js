@@ -267,3 +267,12 @@ export async function updatePostingStatus(postingId, postStatus) {
         body: JSON.stringify({ post_status: postStatus })
     });
 }
+
+/*
+ * Withdraws the signed-in student's application to a posting.
+ * @param {number} postingId - Posting ID
+ * @returns {Promise<object>} The posting ID and the new "withdrawn" status
+ */
+export async function withdrawApplication(postingId) {
+    return request(`/my-applications/${postingId}/withdraw`, { method: "POST" });
+}

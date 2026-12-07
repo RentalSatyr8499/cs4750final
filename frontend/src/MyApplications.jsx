@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { getMyApplications } from '../api.js';
+import { getMyApplications, withdrawApplication } from '../api.js';
 import Loading from './Loading.jsx';
 import { StatusBadge } from './MyPostings.jsx';
 
@@ -13,6 +13,8 @@ export default function MyApplications() {
     const [applications, setApplications] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
+    const [withdrawing, setWithdrawing] = useState({});
+    const [withdrawError, setWithdrawError] = useState({});
 
     useEffect(() => {
         let active = true;
@@ -26,10 +28,26 @@ export default function MyApplications() {
         return () => { active = false; };
     }, []);
 
+    async function withdraw(application) {
+        if (!window.confirm(`Withdraw your application to "${application.title}"? You won't be able to apply to this posting again.`)) return;
+        const id = application.post_id;
+        setWithdrawing(previous => ({ ...previous, [id]: true }));
+        setWithdrawError(previous => ({ ...previous, [id]: '' }));
+        try {
+            const updated = await withdrawApplication(id);
+            setApplications(previous => previous.map(item => item.post_id === id
+                ? { ...item, status: updated?.status ?? 'withdrawn' } : item));
+        } catch (failure) {
+            setWithdrawError(previous => ({ ...previous, [id]: failure.message || 'Unable to withdraw application.' }));
+        } finally {
+            setWithdrawing(previous => ({ ...previous, [id]: false }));
+        }
+    }
+
     return <section className="my-postings">
         <header className="page-header">
             <h1>My Applications</h1>
-            <p>Track the status of every research posting you've applied to.</p>
+            <p>Track the status of every research posting you've applied to, or withdraw an application you no longer want considered.</p>
         </header>
         {loading ? <Loading label="Loading your applications" /> : error
             ? <p className="auth-error" role="alert">{error}</p>
@@ -52,9 +70,17 @@ export default function MyApplications() {
                                     .filter(Boolean).join(' · ')}
                             </p>
                         </div>
-                        <StatusBadge status={application.status} />
+                        <div className="posting-actions">
+                            <StatusBadge status={application.status} />
+                            {['submitted', 'under_review'].includes(application.status || 'submitted') &&
+                                <button type="button" className="button" disabled={withdrawing[application.post_id]}
+                                    onClick={() => withdraw(application)}>
+                                    {withdrawing[application.post_id] ? 'Withdrawing…' : 'Withdraw'}
+                                </button>}
+                        </div>
                     </header>
                     {application.post_status === 'closed' && <p className="applicant-meta">This posting is now closed.</p>}
+                    {withdrawError[application.post_id] && <p className="auth-error" role="alert">{withdrawError[application.post_id]}</p>}
                 </article>)}
     </section>;
 }

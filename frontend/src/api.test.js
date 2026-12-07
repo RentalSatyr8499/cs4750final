@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { getPostings, login } from '../api.js';
+import { getPostings, getSavedPostings, login, savePosting, unsavePosting } from '../api.js';
 import { saveSession } from './session.js';
 afterEach(() => {
     vi.unstubAllGlobals();
@@ -50,4 +50,21 @@ test('explains an HTML response from a missing or misconfigured API', async () =
     await expect(getPostings()).rejects.toThrow(
         'The API did not return JSON for /postings. Check the API URL and Hosting configuration.'
     );
+});
+
+test('saved posting API helpers use authenticated endpoints and methods', async () => {
+    saveSession({ user: { id: 1 }, token: 'saved-token' });
+    const fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ saved: true }) });
+    vi.stubGlobal('fetch', fetch);
+
+    await getSavedPostings();
+    await savePosting(12);
+    await unsavePosting(12);
+
+    expect(fetch.mock.calls[0][0]).toBe('./api/saved-postings');
+    expect(fetch.mock.calls[1][0]).toBe('./api/saved-postings/12');
+    expect(fetch.mock.calls[1][1].method).toBe('POST');
+    expect(fetch.mock.calls[2][0]).toBe('./api/saved-postings/12');
+    expect(fetch.mock.calls[2][1].method).toBe('DELETE');
+    expect(fetch.mock.calls.every(call => call[1].headers.Authorization === 'Bearer saved-token')).toBe(true);
 });

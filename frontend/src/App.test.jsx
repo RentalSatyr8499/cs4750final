@@ -144,12 +144,20 @@ test('loads linked lab details from the API and keeps the posting filter', async
 
 test('opens the posting owner profile and links to affiliated labs', async () => {
     getPostings.mockResolvedValue([{ title: 'Research assistant', user_id: 7, owner_name: 'Alex Rivera' }]);
-    getFaculty.mockResolvedValue({ name: 'Alex Rivera', labs: [{ id: 12, name: 'Vision Lab', topic: 'Computer vision' }] });
+    getFaculty.mockResolvedValue({
+        name: 'Alex Rivera',
+        departments: ['Electrical Engineering'],
+        labs: [{ id: 12, name: 'Vision Lab', topic: 'Computer vision' }],
+        latest_publication: { title: 'Imaging in motion', year: 2025, doi: 'https://doi.org/10.1234/imaging' }
+    });
     render(<App />);
 
     await userEvent.click(await screen.findByRole('link', { name: 'Alex Rivera' }));
     expect(await screen.findByRole('heading', { name: 'Alex Rivera' })).toBeInTheDocument();
     expect(getFaculty).toHaveBeenCalledWith('7');
+    expect(screen.getByText('Electrical Engineering')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Imaging in motion' })).toHaveAttribute('href', 'https://doi.org/10.1234/imaging');
+    expect(screen.getByText('(2025)')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Vision Lab' })).toHaveAttribute('href', '#lab/12');
     expect(screen.getByText('Computer vision')).toBeInTheDocument();
 });

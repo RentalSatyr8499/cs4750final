@@ -169,6 +169,14 @@ RUN_API_INTEGRATION=1 bash tests/all.sh
 
 ## Cloud Deployment
 
+Both Cloud Run APIs expose faculty profiles. Apply these additional read permissions once as a database administrator before deploying the faculty research fields.
+
+```sql
+GRANT SELECT (user_id, department_id) ON research_board.Works_for TO 'research_app'@'%', 'research_browse'@'%';
+GRANT SELECT (user_id, publication_id) ON research_board.Authors TO 'research_app'@'%', 'research_browse'@'%';
+GRANT SELECT (publication_id, publication_title, year_published, doi) ON research_board.Publication TO 'research_app'@'%', 'research_browse'@'%';
+```
+
 The repository includes scripts for provisioning and deploying the project to the `cs4750-final` Google Cloud project.
 
 ```bash

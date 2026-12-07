@@ -240,6 +240,12 @@ function LabDetail({ id }) {
     </section>;
 }
 
+function publicationLink(doi) {
+    const identifier = doi?.trim().replace(/^(?:https?:\/\/(?:dx\.)?doi\.org\/|doi:\s*)/i, '');
+    if (!/^10\.\d{4,9}\/\S+$/i.test(identifier ?? '')) return null;
+    return 'https://doi.org/' + identifier.replace(/#/g, '%23').replace(/\?/g, '%3F');
+}
+
 function FacultyProfile({ id }) {
     const [load] = useState(() => async () => {
         const profile = await getFaculty(id);
@@ -251,12 +257,21 @@ function FacultyProfile({ id }) {
     });
     const request = useRequest(load);
     const profile = request.data;
+    const paper = profile?.latest_publication;
+    const doiLink = publicationLink(paper?.doi);
 
     return <section>
         <div className="back-links"><a href="#browse">← Browse Postings</a></div>
         {profile ? <>
             <PageHeading title={profile.name}>Faculty Profile</PageHeading>
             <article className="surface posting-detail lab-detail">
+                <h2>Department</h2>
+                <p>{profile.departments?.join(', ') || 'No department listed.'}</p>
+                <h2>Latest Publication</h2>
+                {paper ? <p>
+                    {doiLink ? <a href={doiLink}>{paper.title}</a> : paper.title}
+                    {paper.year != null && ` (${paper.year})`}
+                </p> : <p>No publications listed.</p>}
                 <h2>Affiliated Labs</h2>
                 {profile.labs.length ? <ul>
                     {profile.labs.map(lab => <li key={lab.id}>

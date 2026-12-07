@@ -214,7 +214,30 @@ def faculty_profile(user_id: int):
     )
     if not rows:
         raise HTTPException(status_code=404, detail="Faculty profile not found")
+    departments = fetch_all(
+        """
+        SELECT d.department_name
+        FROM `Works_for` w
+        JOIN `Department` d ON d.department_id = w.department_id
+        WHERE w.user_id = %s
+        ORDER BY d.department_name, d.department_id
+        """,
+        (user_id,),
+    )
+    publication = fetch_one(
+        """
+        SELECT p.publication_title AS title, p.year_published AS year, p.doi
+        FROM `Authors` a
+        JOIN `Publication` p ON p.publication_id = a.publication_id
+        WHERE a.user_id = %s
+        ORDER BY p.year_published DESC, p.publication_id DESC
+        LIMIT 1
+        """,
+        (user_id,),
+    )
     return {
+        "departments": [row["department_name"] for row in departments],
+        "latest_publication": publication,
         "name": rows[0]["name"],
         "email": rows[0]["email"],
         "labs": [

@@ -16,29 +16,45 @@ class FacultyProfileTest(unittest.TestCase):
             CREATE TABLE Users (user_id INTEGER, user_name TEXT, user_email TEXT);
             CREATE TABLE Lab (lab_id INTEGER, lab_name TEXT, research_topic TEXT);
             CREATE TABLE Leads (user_id INTEGER, lab_id INTEGER);
-            CREATE TABLE Post (user_id INTEGER);
+            CREATE TABLE Faculty (user_id INTEGER);
+            CREATE TABLE Department (department_id INTEGER, department_name TEXT);
+            CREATE TABLE Works_for (user_id INTEGER, department_id INTEGER);
+            CREATE TABLE Publication (publication_id INTEGER, publication_title TEXT, year_published INTEGER, doi TEXT);
+            CREATE TABLE Authors (user_id INTEGER, publication_id INTEGER);
             INSERT INTO Users VALUES (1, 'Alex Rivera', 'private@example.org'),
                                      (2, 'Sam Lee', 'private@example.org'),
                                      (3, 'Student', 'private@example.org');
             INSERT INTO Lab VALUES (12, 'Vision Lab', 'Computer vision');
             INSERT INTO Leads VALUES (1, 12);
-            INSERT INTO Post VALUES (2);
+            INSERT INTO Faculty VALUES (1), (2);
+            INSERT INTO Department VALUES (4, 'Statistics'), (5, 'Biology');
+            INSERT INTO Works_for VALUES (1, 4), (1, 5);
+            INSERT INTO Publication VALUES (9, 'Older', 2020, NULL),
+                                           (12, 'First paper', 2025, NULL),
+                                           (17, 'Vision research', 2025, '10.1234/vision'),
+                                           (21, 'Other author', 2026, NULL);
+            INSERT INTO Authors VALUES (1, 9), (1, 12), (1, 17), (3, 21);
         """)
-        fetch = patch("backend.research.fetch_all", side_effect=lambda sql, params: list(
-            db.execute(sql.replace("%s", "?"), params)
-        ))
-        fetch.start()
-        self.addCleanup(fetch.stop)
+        def fetch_all(sql, params):
+            return [dict(row) for row in db.execute(sql.replace("%s", "?"), params)]
+
+        self.enterContext(patch("backend.research.fetch_all", side_effect=fetch_all))
+        self.enterContext(patch("backend.database.fetch_all", side_effect=fetch_all))
 
     def test_exposes_only_public_profile_fields(self):
         self.assertEqual(faculty_profile(1), {
+            "departments": ["Biology", "Statistics"],
+            "latest_publication": {"title": "Vision research", "year": 2025, "doi": "10.1234/vision"},
             "name": "Alex Rivera",
             "email": "private@example.org",
             "labs": [{"id": 12, "name": "Vision Lab", "topic": "Computer vision"}],
         })
 
     def test_posting_owner_can_have_no_labs(self):
-        self.assertEqual(faculty_profile(2), {"name": "Sam Lee", "email": "private@example.org", "labs": []})
+        self.assertEqual(faculty_profile(2), {
+            "name": "Sam Lee", "email": "private@example.org", "labs": [],
+            "departments": [], "latest_publication": None,
+        })
 
     def test_missing_or_unaffiliated_user_returns_not_found(self):
         for user_id in (3, 4):

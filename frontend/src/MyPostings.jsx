@@ -124,7 +124,7 @@ export default function MyPostings() {
             : postings.map(posting => <article className="surface my-posting" key={posting.post_id}>
                 <header>
                     <div>
-                        <h2>{posting.title} {posting.post_status === 'inactive' && <span className="badge status-badge status-closed">Closed</span>}</h2>
+                        <h2><a href={'#posting/' + posting.post_id}>{posting.title}</a> {posting.post_status === 'inactive' && <span className="badge status-badge status-closed">Closed</span>}</h2>
                         <p className="applicant-meta">{posting.term} {posting.compensation && '· ' + posting.compensation}
                             {posting.deadline && ' · Deadline ' + formatDate(posting.deadline)}</p>
                     </div>

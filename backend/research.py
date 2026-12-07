@@ -1,11 +1,12 @@
 from datetime import date
 from typing import Literal
 
-from fastapi import APIRouter, Body, HTTPException
+from fastapi import APIRouter, Body, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from .database import execute, fetch_all, fetch_one
 from .users import authenticate_user
+from .session import require_user_session
 
 router = APIRouter()
 
@@ -322,3 +323,47 @@ def read_posting(posting_id: int):
     return next(
         item for item in results if item["post_id"] == posting_id
     )
+
+
+@router.get("/saved-postings")
+def list_saved_postings(identity: dict = Depends(require_user_session)):
+    if identity.get("role") != "student":
+        raise HTTPException(status_code=403, detail="Student accounts only.")
+
+    saved = fetch_all(
+        "SELECT post_id FROM `Saved_Posting` WHERE user_id = %s",
+        (identity["user_id"],)
+    )
+    saved_ids = {row["post_id"] for row in saved}
+    return [posting for posting in get_postings() if posting["post_id"] in saved_ids]
+
+
+@router.post("/saved-postings/{posting_id}", status_code=201)
+def save_posting(posting_id: int, identity: dict = Depends(require_user_session)):
+    if identity.get("role") != "student":
+        raise HTTPException(status_code=403, detail="Student accounts only.")
+
+    posting = fetch_one(
+        "SELECT post_id FROM `Post` WHERE post_id = %s",
+        (posting_id,)
+    )
+    if not posting:
+        raise HTTPException(status_code=404, detail="Posting not found.")
+
+    execute(
+        "INSERT IGNORE INTO `Saved_Posting` (user_id, post_id) VALUES (%s, %s)",
+        (identity["user_id"], posting_id)
+    )
+    return {"post_id": posting_id, "saved": True}
+
+
+@router.delete("/saved-postings/{posting_id}")
+def unsave_posting(posting_id: int, identity: dict = Depends(require_user_session)):
+    if identity.get("role") != "student":
+        raise HTTPException(status_code=403, detail="Student accounts only.")
+
+    execute(
+        "DELETE FROM `Saved_Posting` WHERE user_id = %s AND post_id = %s",
+        (identity["user_id"], posting_id)
+    )
+    return {"post_id": posting_id, "saved": False}

@@ -276,3 +276,15 @@ export async function updatePostingStatus(postingId, postStatus) {
 export async function withdrawApplication(postingId) {
     return request(`/my-applications/${postingId}/withdraw`, { method: "POST" });
 }
+
+export async function getSavedPostings() {
+    return request("/saved-postings");
+}
+
+export async function savePosting(postingId) {
+    return request(`/saved-postings/${postingId}`, { method: "POST" });
+}
+
+export async function unsavePosting(postingId) {
+    return request(`/saved-postings/${postingId}`, { method: "DELETE" });
+}

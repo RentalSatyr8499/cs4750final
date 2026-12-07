@@ -200,7 +200,8 @@ def get_postings(filters=None):
 def faculty_profile(user_id: int):
     rows = fetch_all(
         """
-        SELECT u.user_name AS name, l.lab_id AS id, l.lab_name AS lab_name,
+        SELECT u.user_name AS name, u.user_email AS email,
+               l.lab_id AS id, l.lab_name AS lab_name,
                l.research_topic AS topic
         FROM `Users` u
         JOIN `Faculty` f ON f.user_id = u.user_id
@@ -215,6 +216,7 @@ def faculty_profile(user_id: int):
         raise HTTPException(status_code=404, detail="Faculty profile not found")
     return {
         "name": rows[0]["name"],
+        "email": rows[0]["email"],
         "labs": [
             {"id": row["id"], "name": row["lab_name"], "topic": row["topic"]}
             for row in rows if row["id"] is not None

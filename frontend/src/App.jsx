@@ -326,8 +326,6 @@ function PostingPage({ id }) {
     </section>;
 }
 
-}
-
 function FacultyProfile({ id }) {
     const [load] = useState(() => async () => {
         const profile = await getFaculty(id);

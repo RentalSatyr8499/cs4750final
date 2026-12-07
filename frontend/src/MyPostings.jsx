@@ -90,7 +90,9 @@ export default function MyPostings() {
                                     const key = posting.post_id + ':' + application.user_id;
                                     const resume = resumeData[key];
                                     return <article className="applicant-card" key={key}>
-                                        <strong>{application.user_name || application.email}</strong>
+                                        <a className="applicant-name" href={'#student/' + posting.post_id + '/' + application.user_id}>
+                                            <strong>{application.user_name || application.email}</strong>
+                                        </a>
                                         <p className="applicant-meta">{application.email}
                                             {application.major && ' · ' + application.major}
                                             {application.year && ' · Year ' + application.year}

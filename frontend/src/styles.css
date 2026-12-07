@@ -275,3 +275,9 @@ input, select, textarea { width: 100%; min-width: 0; min-height: 38px; border: 1
 
 
 .posting-list { align-content: start; }
+
+.save-posting-action { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.save-posting-action .auth-error { margin: 0; }
+.saved-posting { padding: 20px; }
+.saved-posting h2 { margin-bottom: 6px; }
+.saved-posting p { margin-top: 8px; color: var(--muted); font-size: .9rem; line-height: 1.5; }

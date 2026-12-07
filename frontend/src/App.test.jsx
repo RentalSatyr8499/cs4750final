@@ -2,13 +2,13 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import App from './App.jsx';
-import { createPosting, getApplicantProfile, getApplicationResume, getFaculty, getFacultyPostings, getLab, getOwnStudentProfile, getPostingApplications, getPostings, login, updateOwnStudentProfile } from '../api.js';
+import { createPosting, getApplicantProfile, getApplicationResume, getFaculty, getFacultyPostings, getLab, getMyApplications, getOwnStudentProfile, getPostingApplications, getPostings, getSavedPostings, login, savePosting, unsavePosting, updateOwnStudentProfile } from '../api.js';
 import { saveSession } from './session.js';
 
 vi.mock('../api.js', () => ({
     createPosting: vi.fn(), getApplicantProfile: vi.fn(), getOwnFacultyProfile: vi.fn(), updateOwnFacultyProfile: vi.fn(), getApplicationResume: vi.fn(), getFaculty: vi.fn(), getFacultyPostings: vi.fn(),
     getLab: vi.fn(), getOwnStudentProfile: vi.fn(), getPostingApplications: vi.fn(),
-    getPostings: vi.fn(), login: vi.fn(), updateOwnStudentProfile: vi.fn(), createUser: vi.fn(),
+    getPostings: vi.fn(), getMyApplications: vi.fn(), getSavedPostings: vi.fn(), savePosting: vi.fn(), unsavePosting: vi.fn(), login: vi.fn(), updateOwnStudentProfile: vi.fn(), createUser: vi.fn(),
 }));
 
 beforeEach(() => saveSession({ user: { id: 1, email: 'student@virginia.edu', user_name: 'Test Student', role: 'student' } }));
@@ -263,4 +263,34 @@ test('faculty can review applicants and download submitted resumes from My Posti
     expect(download).toHaveAttribute('download', 'resume-42.pdf');
     expect(getPostingApplications).toHaveBeenCalledWith(9);
     expect(getApplicationResume).toHaveBeenCalledWith(9, 42);
+});
+
+
+test('students can view and remove saved postings', async () => {
+    history.replaceState(null, '', '#saved-postings');
+    getSavedPostings.mockResolvedValue([{
+        post_id: 12, title: 'Vision research', term: 'Spring 2027',
+        compensation: 'paid', deadline: '2027-01-15', description: 'Study computer vision.'
+    }]);
+    unsavePosting.mockResolvedValue({ post_id: 12, saved: false });
+    render(<App />);
+
+    expect(await screen.findByRole('heading', { name: 'Saved Postings' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Vision research' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Remove' }));
+    expect(unsavePosting).toHaveBeenCalledWith(12);
+    expect(await screen.findByText(/haven't saved any postings yet/)).toBeInTheDocument();
+});
+
+test('students can save a posting from the browse preview', async () => {
+    saveSession({ user: { id: 1, role: 'student' }, token: 'student-token' });
+    getPostings.mockResolvedValue([{ post_id: 8, title: 'Robotics research' }]);
+    getMyApplications.mockResolvedValue([]);
+    getSavedPostings.mockResolvedValue([]);
+    savePosting.mockResolvedValue({ post_id: 8, saved: true });
+    render(<App />);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Save Posting' }));
+    expect(savePosting).toHaveBeenCalledWith(8);
+    expect(await screen.findByRole('button', { name: 'Remove from Saved' })).toBeInTheDocument();
 });

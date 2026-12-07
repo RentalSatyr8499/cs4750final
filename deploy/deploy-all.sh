@@ -194,21 +194,28 @@ import sys
 with open(sys.argv[1]) as f:
     paths = json.load(f)["paths"]
 
-required = [
-    "/faculty/{user_id}",
-    "/faculty-profile",
-    "/student-profile",
-    "/postings/{posting_id}/applications",
-]
+required = {
+    "/faculty/{user_id}": {"get"},
+    "/faculty-profile": {"get"},
+    "/student-profile": {"get"},
+    "/postings/{posting_id}/applications": {"post"},
+    "/saved-postings": {"get"},
+    "/saved-postings/{posting_id}": {"post", "delete"},
+}
 
-missing = [path for path in required if path not in paths]
+missing = []
+for path, methods in required.items():
+    available = set(paths.get(path, {}))
+    missing_methods = methods - available
+    if missing_methods:
+        missing.append(f"{path} ({', '.join(sorted(missing_methods))})")
 
 if missing:
-    raise SystemExit(f"Missing expected API routes: {missing}")
+    raise SystemExit(f"Missing expected API routes or methods: {missing}")
 
-print("Verified expected API routes:")
-for path in required:
-    print(f"  {path}")
+print("Verified expected API routes and methods:")
+for path, methods in required.items():
+    print(f"  {path}: {', '.join(sorted(methods)).upper()}")
 PY
 
 echo ""

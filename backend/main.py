@@ -18,7 +18,7 @@ if public_api_only:
             "https://cs4750-final-45123.web.app",
             "https://cs4750-final-45123.firebaseapp.com",
         ],
-        allow_methods=["GET", "POST", "PUT"],
+        allow_methods=["GET", "POST", "PUT", "DELETE"],
         allow_headers=["Content-Type", "Authorization"],
     )
 

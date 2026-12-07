@@ -340,8 +340,8 @@ def list_saved_postings(identity: dict = Depends(require_user_session)):
 
 @router.post("/saved-postings/{posting_id}", status_code=201)
 def save_posting(posting_id: int, identity: dict = Depends(require_user_session)):
-    if identity.get("role") != "student":
-        raise HTTPException(status_code=403, detail="Student accounts only.")
+    if identity.get("role") not in ("student", "faculty"):
+        raise HTTPException(status_code=403, detail="Student and faculty accounts only.")
 
     posting = fetch_one(
         "SELECT post_id FROM `Post` WHERE post_id = %s",
@@ -359,8 +359,8 @@ def save_posting(posting_id: int, identity: dict = Depends(require_user_session)
 
 @router.delete("/saved-postings/{posting_id}")
 def unsave_posting(posting_id: int, identity: dict = Depends(require_user_session)):
-    if identity.get("role") != "student":
-        raise HTTPException(status_code=403, detail="Student accounts only.")
+    if identity.get("role") not in ("student", "faculty"):
+        raise HTTPException(status_code=403, detail="Student and faculty accounts only.")
 
     execute(
         "DELETE FROM `Saved_Posting` WHERE user_id = %s AND post_id = %s",

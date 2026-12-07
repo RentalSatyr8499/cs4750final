@@ -264,7 +264,7 @@ function FacultyProfile({ id }) {
         <div className="back-links"><a href="#browse">← Browse Postings</a></div>
         {profile ? <>
             <PageHeading title={profile.name}>Faculty Profile</PageHeading>
-            <article className="surface posting-detail lab-detail">
+            <article className="surface posting-detail lab-detail faculty-research">
                 <h2>Department</h2>
                 <p>{profile.departments?.join(', ') || 'No department listed.'}</p>
                 <h2>Latest Publication</h2>

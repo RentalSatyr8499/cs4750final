@@ -232,3 +232,47 @@ export async function getApplicationResume(postingId, studentId) {
 export async function getApplicantProfile(postingId, studentId) {
     return request(`/my-postings/${postingId}/applications/${studentId}/profile`);
 }
+
+/*
+ * Updates the decision on an application to one of the faculty member's postings.
+ * @param {number} postingId - Posting ID
+ * @param {number} studentId - Applicant's user ID
+ * @param {string} status - submitted, under_review, interview, accepted, or rejected
+ * @returns {Promise<object>} Updated application
+ */
+export async function updateApplicationStatus(postingId, studentId, status) {
+    return request(`/my-postings/${postingId}/applications/${studentId}`, {
+        method: "PATCH",
+        body: JSON.stringify({ status })
+    });
+}
+
+/*
+ * Retrieves the signed-in student's applications and their statuses.
+ * @returns {Promise<Array<object>>} Applications, newest first
+ */
+export async function getMyApplications() {
+    return request("/my-applications");
+}
+
+/*
+ * Closes or reopens one of the faculty member's postings.
+ * @param {number} postingId - Posting ID
+ * @param {string} postStatus - "inactive" (closed) or "active"
+ * @returns {Promise<object>} The posting ID and its new status
+ */
+export async function updatePostingStatus(postingId, postStatus) {
+    return request(`/my-postings/${postingId}`, {
+        method: "PATCH",
+        body: JSON.stringify({ post_status: postStatus })
+    });
+}
+
+/*
+ * Withdraws the signed-in student's application to a posting.
+ * @param {number} postingId - Posting ID
+ * @returns {Promise<object>} The posting ID and the new "withdrawn" status
+ */
+export async function withdrawApplication(postingId) {
+    return request(`/my-applications/${postingId}/withdraw`, { method: "POST" });
+}
